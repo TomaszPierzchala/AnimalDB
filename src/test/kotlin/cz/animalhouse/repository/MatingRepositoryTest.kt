@@ -15,7 +15,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import java.time.LocalDate
 
 import jakarta.persistence.EntityManager
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
+import org.postgresql.util.PSQLException
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.test.context.ActiveProfiles
 
 @DataJpaTest
@@ -208,4 +211,79 @@ class MatingRepositoryTest {
         assertThat(saved.endMatingDate)
             .isEqualTo(FIXED_TODAY)
     }
+
+    @Test
+    fun `should allow different parent's transgenic lines but SAME strain`() {
+        val strain = strainRepository.saveAndFlush(
+            Strain("NOD", "Non-obese diabetic")
+        )
+        val strainTransgenicLine1 = strainTransgenicLineRepository.saveAndFlush(
+            StrainTransgenicLine(strain, "XYZ")
+        )
+        val strainTransgenicLine2 = strainTransgenicLineRepository.saveAndFlush(
+            StrainTransgenicLine(strain, "ABC")
+        )
+
+        val female = mouseRepository.saveAndFlush(
+            Mouse(animalNumber = 1301, sex = Mouse.Sex.F, strain = strain,
+                strainTransgenicLine = strainTransgenicLine1)
+        )
+        val male = mouseRepository.saveAndFlush(
+            Mouse(animalNumber = 301, sex = Mouse.Sex.M, strain = strain,
+                strainTransgenicLine = strainTransgenicLine2)
+        )
+
+        val mating = Mating(
+            female = female,
+            male = male,
+        )
+
+        val saved = matingRepository.saveAndFlush(mating)
+
+        val loaded = matingRepository.findById(saved.id!!)
+            .orElseThrow()
+
+        assertThat(loaded.id).isEqualTo(saved.id)
+        assertThat(loaded.female.strain).isEqualTo(loaded.male.strain)
+        assertThat(loaded.female.strainTransgenicLine).isNotEqualTo(loaded.male.strainTransgenicLine)
+    }
+
+    @Test
+    fun `should reject different parent's strain`() {
+        val strain1 = strainRepository.saveAndFlush(
+            Strain("NOD", "Non-obese diabetic")
+        )
+        val strain2 = strainRepository.saveAndFlush(
+            Strain("OTHER", "Different strain")
+        )
+        val strainTransgenicLine1 = strainTransgenicLineRepository.saveAndFlush(
+            StrainTransgenicLine(strain1, "XYZ")
+        )
+        val strainTransgenicLine2 = strainTransgenicLineRepository.saveAndFlush(
+            StrainTransgenicLine(strain2, "XYZ")
+        )
+
+        val female = mouseRepository.saveAndFlush(
+            Mouse(animalNumber = 1301, sex = Mouse.Sex.F, strain = strain1,
+                strainTransgenicLine = strainTransgenicLine1)
+        )
+        val male = mouseRepository.saveAndFlush(
+            Mouse(animalNumber = 301, sex = Mouse.Sex.M, strain = strain2,
+                strainTransgenicLine = strainTransgenicLine2)
+        )
+
+        val mating = Mating(
+            female = female,
+            male = male,
+        )
+
+        assertThatThrownBy {
+            matingRepository.saveAndFlush(mating)
+        }
+            .isInstanceOf(DataIntegrityViolationException::class.java)
+            .hasRootCauseInstanceOf(PSQLException::class.java)
+            .hasMessageContaining("ERROR: Mating parents must belong to the same strain (female strain_id=")
+            .hasMessageContaining(", male strain_id=")
+    }
+
 }

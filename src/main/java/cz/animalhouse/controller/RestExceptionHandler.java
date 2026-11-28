@@ -13,9 +13,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @RestControllerAdvice
 public class RestExceptionHandler {
+    public static String extractFirstErrorLine(String text) {
+        Matcher matcher = Pattern.compile("ERROR:[^\\n.]*\\.?").matcher(text);
+        return matcher.find() ? matcher.group() : null;
+    }
 
     @ExceptionHandler(DuplicateGeneSymbolException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -102,6 +108,6 @@ public class RestExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErrorResponse handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        return new ErrorResponse(ex.getMostSpecificCause().getMessage());
+        return new ErrorResponse(extractFirstErrorLine(ex.getMostSpecificCause().getMessage()));
     }
 }
