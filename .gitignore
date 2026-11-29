@@ -50,7 +50,8 @@ OPIS.md
 NEXT.md
 
 ### temporary sql files ####
-animaldb_*.sql
-*.sql_*
+*.sql*
+![vb][0-9]*__*.sql
+
 *.dump
 *.old

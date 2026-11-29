@@ -42,14 +42,21 @@ INSERT INTO public.mouse (id, animal_number, sex, strain_id, strain_transgenic_l
 VALUES (2, 2, 'F', 1, 1, NULL, NULL, NULL, NULL, NULL, '', '', '', '', '');
 INSERT INTO public.mouse (id, animal_number, sex, strain_id, strain_transgenic_line_id, lab_procedure_id, mother_id, father_id, birth_date, death_date, room, rack, cage, origin, note)
 VALUES (3, 3, 'M', 1, 1, NULL, NULL, NULL, NULL, NULL, '', '', '', '', '');
+
 INSERT INTO public.mouse (id, animal_number, sex, strain_id, strain_transgenic_line_id, lab_procedure_id, mother_id, father_id, birth_date, death_date, room, rack, cage, origin, note)
-VALUES (4, 4, 'M', 2, 2, NULL, 3, 2, NULL, NULL, '', '', '', '', '');
+VALUES (4, 4, 'M', 2, 2, NULL, 2, 3, NULL, NULL, '', '', '', '', '');
 INSERT INTO public.mouse (id, animal_number, sex, strain_id, strain_transgenic_line_id, lab_procedure_id, mother_id, father_id, birth_date, death_date, room, rack, cage, origin, note)
-VALUES (5, 5, 'F', 2, 2, NULL, 3, 4, NULL, NULL, '', '', '', '', '');
+VALUES (5, 5, 'F', 2, 2, NULL, 2, 4, NULL, NULL, '', '', '', '', '');
+
 INSERT INTO public.mouse (id, animal_number, sex, strain_id, strain_transgenic_line_id, lab_procedure_id, mother_id, father_id, birth_date, death_date, room, rack, cage, origin, note)
-VALUES (6, 6, 'M', 1, 3, NULL, 3, 4, NULL, NULL, '', '', '', '', '');
+VALUES (6, 6, 'M', 1, 3, NULL, 2, 3, NULL, NULL, '', '', '', '', '');
 INSERT INTO public.mouse (id, animal_number, sex, strain_id, strain_transgenic_line_id, lab_procedure_id, mother_id, father_id, birth_date, death_date, room, rack, cage, origin, note)
-VALUES (7, 7, 'F', 1, 3, NULL, 3, 4, NULL, NULL, '', '', '', '', '');
+VALUES (7, 7, 'F', 1, 3, NULL, 2, 4, NULL, NULL, '', '', '', '', '');
+
+INSERT INTO public.mouse (id, animal_number, sex, strain_id, strain_transgenic_line_id, lab_procedure_id, mother_id, father_id, birth_date, death_date, room, rack, cage, origin, note)
+VALUES (8, 8, 'M', 1, 2, NULL, 5, 4, NULL, NULL, '', '', '', '', '');
+INSERT INTO public.mouse (id, animal_number, sex, strain_id, strain_transgenic_line_id, lab_procedure_id, mother_id, father_id, birth_date, death_date, room, rack, cage, origin, note)
+VALUES (9, 9, 'F', 1, 2, NULL, 5, 4, NULL, NULL, '', '', '', '', '');
 
 -- Mating
 
