@@ -120,7 +120,7 @@ class MouseService(
             .toResponse()
     }
 
-    private fun validateSexChange(
+    private fun validateParentSexChange(
         mouse: Mouse,
         newSex: Mouse.Sex
     ) {
@@ -177,7 +177,7 @@ class MouseService(
             request.birthDate,
             request.deathDate
         )
-        validateSexChange(
+        validateParentSexChange(
             mouse,
             request.sex
         )
