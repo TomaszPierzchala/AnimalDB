@@ -266,6 +266,7 @@ class MouseServiceIntegrationTest {
             StrainTransgenicLine(newStrain, "4:36")
         )
         savedMouse.strainTransgenicLine = newStrainTransgenicLine
+        savedMouse.mother = null
         entityManager.flush()
         entityManager.refresh(savedMouse)
 
@@ -274,7 +275,7 @@ class MouseServiceIntegrationTest {
                 animalNumber = 8901,
                 sex = Mouse.Sex.M,
                 strain = newStrain,
-                strainTransgenicLine = strainTransgenicLine
+                strainTransgenicLine = newStrainTransgenicLine
             )
         )
         savedMouse.father = father
@@ -304,6 +305,7 @@ class MouseServiceIntegrationTest {
             .contains("column Sex value changed from M to F")
             .contains("column Strain value changed from 'TEST — Test strain' to 'NEW — New strain'")
             .contains("column StrainTransgenicLine value changed from 'TEST — Test strain:ABCD' to 'NEW — New strain:4:36'")
+            .contains("column Mother Animal Number value changed from 1001 to NULL")
             .contains("column Father Animal Number value changed from NULL to 8901")
             .contains("column Cage value changed from NULL to New Cage")
             .contains("column Room value changed from NULL to Some room")
