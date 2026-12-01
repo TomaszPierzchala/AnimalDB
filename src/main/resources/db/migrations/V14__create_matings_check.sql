@@ -16,20 +16,22 @@ BEGIN
         WHERE id = NEW.male_id
         FOR UPDATE;
 
-IF (
-SELECT COUNT(*)
-  FROM mating
- WHERE male_id = NEW.male_id
-   AND end_mating_date IS NULL
-   AND id <> NEW.id
-     ) >= 2 THEN
-            RAISE EXCEPTION
-                'Male mouse % already has two active matings',
-                NEW.male_id;
-END IF;
-END IF;
+        IF (
+            SELECT COUNT(*)
+            FROM mating
+            WHERE male_id = NEW.male_id
+                AND end_mating_date IS NULL
+                AND id <> NEW.id
+        ) >= 2 THEN
+                RAISE EXCEPTION
+                    'Male mouse % already has two active matings',
+                    NEW.male_id
+                    USING ERRCODE = '23514',
+                        CONSTRAINT = 'chk_mating_active_male_limit';
+        END IF;
+    END IF;
 
-RETURN NEW;
+    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -48,12 +50,12 @@ BEGIN
         SELECT 1
         FROM mouse
         WHERE id = NEW.female_id
-          AND sex = 'F'
+            AND sex = 'F'
     ) THEN
         RAISE EXCEPTION
             'Mouse with id % must exists and be female (F)',
             NEW.female_id;
-END IF;
+    END IF;
 
     IF NOT EXISTS (
         SELECT 1
@@ -64,9 +66,9 @@ END IF;
         RAISE EXCEPTION
             'Mouse with id % must exists and be male (M)',
             NEW.male_id;
-END IF;
+    END IF;
 
-RETURN NEW;
+    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
