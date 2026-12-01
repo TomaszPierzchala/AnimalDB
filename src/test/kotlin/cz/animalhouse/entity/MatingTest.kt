@@ -3,6 +3,8 @@ package cz.animalhouse.entity
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.postgresql.util.PSQLException
@@ -177,7 +179,7 @@ class MatingTest {
             sex = Mouse.Sex.F,
             strain = strain,
             strainTransgenicLine = strainTransgenicLine
-            )
+        )
         entityManager.persistAndFlush(mother)
 
         val father = Mouse(
@@ -185,7 +187,7 @@ class MatingTest {
             sex = Mouse.Sex.M,
             strain = strain,
             strainTransgenicLine = strainTransgenicLine
-            )
+        )
         entityManager.persistAndFlush(father)
         entityManager.clear()
 
@@ -248,7 +250,7 @@ class MatingTest {
             sex = Mouse.Sex.F,
             strain = strain,
             strainTransgenicLine = strainTransgenicLine
-            )
+        )
         entityManager.persistAndFlush(mother)
 
         val father = Mouse(
@@ -1146,7 +1148,7 @@ class MatingTest {
             entityManager.persistAndFlush(mating)
         }
             .hasRootCauseInstanceOf(PSQLException::class.java)
-            .hasMessageContaining("Mouse with id 999999 must exists and be female (F)")
+            .hasMessageContaining("ERROR: Mouse with id 999999 must exists and be female (F)")
     }
 
     @Test
@@ -1300,5 +1302,199 @@ class MatingTest {
         assertThat(
             entityManager.find(Mouse::class.java, maleId)
         ).isNotNull()
+    }
+
+    @Nested
+    inner class ActiveMatingConstraints {
+
+        private lateinit var line: StrainTransgenicLine
+
+        @BeforeEach
+        fun setUp() {
+            val strain = entityManager.persistFlushFind(
+                Strain("C57BL/6J", "Black 6")
+            )
+            line = entityManager.persistFlushFind(
+                StrainTransgenicLine(strain, "XYZ")
+            )
+        }
+
+        private fun createMouse(number: Int, sex: Mouse.Sex): Mouse =
+            entityManager.persistFlushFind(
+                Mouse(
+                    animalNumber = number,
+                    sex = sex,
+                    strain = line.strain,
+                    strainTransgenicLine = line,
+                    birthDate = LocalDate.of(2025, 1, 1)
+                )
+            )
+
+        private fun female(number: Int): Mouse = createMouse(number, Mouse.Sex.F)
+
+        private fun male(number: Int): Mouse = createMouse(number, Mouse.Sex.M)
+
+        private fun activeMating(female: Mouse, male: Mouse): Mating =
+            entityManager.persistFlushFind(Mating(female = female, male = male))
+
+        // Native UPDATE keeps these tests independent of the entity's endMatingDate setter.
+        private fun setEndDate(mating: Mating, date: LocalDate?) {
+            entityManager.flush()
+            entityManager.entityManager.createNativeQuery(
+                "UPDATE mating SET end_mating_date = CAST(:endDate AS date) WHERE id = :id"
+            )
+                .setParameter("endDate", date)
+                .setParameter("id", requireNotNull(mating.id))
+                .executeUpdate()
+            entityManager.refresh(mating)
+        }
+
+        private fun assertFemaleLimit(action: () -> Unit) {
+            assertThatThrownBy { action() }
+                .rootCause()
+                .isInstanceOfSatisfying(PSQLException::class.java) { exception ->
+                    assertThat(exception.sqlState).isEqualTo("23505")
+                    assertThat(exception.serverErrorMessage?.constraint)
+                        .isEqualTo("uq_mating_active_female")
+                    assertThat(exception.serverErrorMessage?.message)
+                        .isEqualTo("duplicate key value violates unique constraint \"uq_mating_active_female\"")
+                }
+        }
+
+        private fun assertMaleLimit(male: Mouse, action: () -> Unit) {
+            assertThatThrownBy {
+                action()
+            }
+                .rootCause()
+                .isInstanceOfSatisfying(PSQLException::class.java) { exception ->
+                    assertThat(exception.sqlState)
+                        .isEqualTo("23514")
+
+                    assertThat(exception.serverErrorMessage?.message)
+                        .isEqualTo("Male mouse ${male.id} already has two active matings")
+                    assertThat(exception.serverErrorMessage?.constraint)
+                        .isEqualTo("chk_mating_active_male_limit")
+                }
+        }
+
+        @Test
+        fun `should reject second active mating for same female`() {
+            val female = female(101)
+            val male1 = male(201)
+            val male2 = male(202)
+            activeMating(female, male1)
+
+            assertFemaleLimit {
+                activeMating(female, male2)
+            }
+        }
+
+        @Test
+        fun `should allow new active mating after female previous mating ends`() {
+            val female = female(101)
+            val first = activeMating(female, male(201))
+            setEndDate(first, LocalDate.of(2026, 5, 1))
+
+            val second = activeMating(female, male(202))
+
+            assertThat(first.endMatingDate).isNotNull()
+            assertThat(second.endMatingDate).isNull()
+        }
+
+        @Test
+        fun `should reject reopening mating when female already has active mating`() {
+            val female = female(101)
+            val first = activeMating(female, male(201))
+            setEndDate(first, LocalDate.of(2026, 5, 1))
+            activeMating(female, male(202))
+
+            assertFemaleLimit { setEndDate(first, null) }
+        }
+
+        @Test
+        fun `should reject changing active mating to female already in active mating`() {
+            val female1 = female(101)
+            val female2 = female(102)
+
+            activeMating(female1, male(201))
+            val second = activeMating(female2, male(202))
+
+            second.female = female1
+
+            assertFemaleLimit {
+                entityManager.flush()
+            }
+        }
+
+        @Test
+        fun `should allow two active matings for same male`() {
+            val male = male(201)
+            val first = activeMating(female(101), male)
+            val second = activeMating(female(102), male)
+
+            assertThat(first.id).isNotEqualTo(second.id)
+            assertThat(first.endMatingDate).isNull()
+            assertThat(second.endMatingDate).isNull()
+        }
+
+        @Test
+        fun `should reject third active mating for same male`() {
+            val male = male(201)
+            activeMating(female(101), male)
+            activeMating(female(102), male)
+            val thirdFemale = female(103)
+
+            assertMaleLimit(male) { activeMating(thirdFemale, male) }
+        }
+
+        @Test
+        fun `should allow new active mating after one of two male matings ends`() {
+            val male = male(201)
+            val first = activeMating(female(101), male)
+            val second = activeMating(female(102), male)
+            setEndDate(first, LocalDate.of(2026, 5, 1))
+
+            val third = activeMating(female(103), male)
+
+            assertThat(first.endMatingDate).isNotNull()
+            assertThat(second.endMatingDate).isNull()
+            assertThat(third.endMatingDate).isNull()
+        }
+
+        @Test
+        fun `should reject reopening mating when male already has two active matings`() {
+            val male = male(201)
+            val first = activeMating(female(101), male)
+            setEndDate(first, LocalDate.of(2026, 5, 1))
+            activeMating(female(102), male)
+            activeMating(female(103), male)
+
+            assertMaleLimit(male) { setEndDate(first, null) }
+        }
+
+        @Test
+        fun `should reject changing active mating to male already in two active matings`() {
+            val male1 = male(201)
+            val male2 = male(202)
+            activeMating(female(101), male1)
+            activeMating(female(102), male1)
+            val third = activeMating(female(103), male2)
+
+            third.male = male1
+
+            assertMaleLimit(male1) { entityManager.flush() }
+        }
+
+        @Test
+        fun `should allow updating existing active mating when male has two active matings`() {
+            val male = male(201)
+            val first = activeMating(female(101), male)
+            activeMating(female(102), male)
+
+            // Explicitly include end_mating_date in UPDATE to execute the trigger.
+            setEndDate(first, null)
+
+            assertThat(first.endMatingDate).isNull()
+        }
     }
 }
