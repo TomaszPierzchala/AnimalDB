@@ -10,7 +10,11 @@ RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.end_mating_date IS NULL THEN
 
-        -- Serialize concurrent changes for the same male
+        -- Lock the male mouse row until the transaction completes.
+        -- Serialize concurrent mating operations for the same male
+        -- to prevent race conditions when checking the active mating limit.
+        -- Requires READ COMMITTED isolation to see newly committed matings.
+        -- Covered by MatingTest#ConcurrentActiveMatingConstraints.
         PERFORM 1
         FROM mouse
         WHERE id = NEW.male_id

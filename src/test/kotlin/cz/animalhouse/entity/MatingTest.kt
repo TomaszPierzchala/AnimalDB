@@ -1,21 +1,28 @@
 package cz.animalhouse.entity
 
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatObject
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.postgresql.util.PSQLException
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.test.context.transaction.TestTransaction
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.util.ReflectionTestUtils
 import org.testcontainers.postgresql.PostgreSQLContainer
+import java.sql.Connection
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
 import java.time.LocalDate
 import javax.sql.DataSource
 
@@ -1495,6 +1502,314 @@ class MatingTest {
             setEndDate(first, null)
 
             assertThat(first.endMatingDate).isNull()
+        }
+    }
+
+    @Nested
+    inner class ConcurrentActiveMatingConstraints {
+
+        @ParameterizedTest(name = "concurrent mating creation: commit={0}")
+        @ValueSource(booleans = [true, false])
+        fun `should serialize concurrent active mating creation`(
+            commitFirstTransaction: Boolean
+        ) {
+            // Given
+            val strain = entityManager.persistFlushFind(
+                Strain("CONC", "Concurrency test strain")
+            )
+
+            val line = entityManager.persistFlushFind(
+                StrainTransgenicLine(strain, "XYZ")
+            )
+
+            val male = createMouse(910001, Mouse.Sex.M, line)
+            val female1 = createMouse(910002, Mouse.Sex.F, line)
+            val female2 = createMouse(910003, Mouse.Sex.F, line)
+            val female3 = createMouse(910004, Mouse.Sex.F, line)
+
+            entityManager.persistAndFlush(
+                Mating(female = female1, male = male)
+            )
+
+            val maleId = requireNotNull(male.id)
+            val female1Id = requireNotNull(female1.id)
+            val female2Id = requireNotNull(female2.id)
+            val female3Id = requireNotNull(female3.id)
+            val lineId = requireNotNull(line.id)
+            val strainId = requireNotNull(strain.id)
+
+            // Commit fixtures so both transactions can see them.
+            TestTransaction.flagForCommit()
+            TestTransaction.end()
+
+            val executor = Executors.newSingleThreadExecutor()
+
+            try {
+                dataSource.connection.use { connectionA ->
+                    dataSource.connection.use { connectionB ->
+
+                        configureTransaction(connectionA)
+                        configureTransaction(connectionB)
+
+                        val pidA = backendPid(connectionA)
+                        val pidB = backendPid(connectionB)
+
+                        assertThat(pidA).isNotEqualTo(pidB)
+
+                        // Transaction A creates the second active mating.
+                        insertMating(connectionA, female2Id, maleId)
+
+                        // Transaction B attempts to create another mating.
+                        val future = executor.submit<PSQLException?> {
+                            try {
+                                insertMating(
+                                    connectionB,
+                                    female3Id,
+                                    maleId
+                                )
+                                connectionB.commit()
+                                null
+                            } catch (exception: PSQLException) {
+                                connectionB.rollback()
+                                exception
+                            }
+                        }
+
+                        try {
+                            // Verify that B is actually blocked by A.
+                            awaitBlocking(
+                                connectionA,
+                                blockedPid = pidB,
+                                blockingPid = pidA
+                            )
+
+                            assertThat(future.isDone).isFalse()
+
+                            if (commitFirstTransaction) {
+                                connectionA.commit()
+                            } else {
+                                connectionA.rollback()
+                            }
+
+                            val exception = future.get(
+                                20,
+                                TimeUnit.SECONDS
+                            )
+
+                            // Then
+                            if (commitFirstTransaction) {
+                                val pgException = requireNotNull(exception)
+
+                                assertThat(pgException.sqlState)
+                                    .isEqualTo("23514")
+
+                                assertThat(
+                                    pgException.serverErrorMessage?.constraint
+                                ).isEqualTo(
+                                    "chk_mating_active_male_limit"
+                                )
+
+                                assertThat(
+                                    pgException.serverErrorMessage?.message
+                                ).isEqualTo(
+                                    "Male mouse $maleId already has two active matings"
+                                )
+                            } else {
+                                assertThatObject(exception).isNull()
+                            }
+
+                            assertThat(
+                                countActiveMatings(connectionA, maleId)
+                            ).isEqualTo(2)
+
+                        } finally {
+                            connectionA.rollback()
+
+                            // Release A's lock before waiting for B.
+                            executor.shutdown()
+                            if (!executor.awaitTermination(
+                                    25, TimeUnit.SECONDS
+                                )
+                            ) {
+                                executor.shutdownNow()
+                                error("Concurrent transaction did not finish")
+                            }
+                        }
+                    }
+                }
+            } finally {
+                executor.shutdownNow()
+
+                cleanup(
+                    maleId,
+                    listOf(maleId, female1Id, female2Id, female3Id),
+                    lineId,
+                    strainId
+                )
+            }
+        }
+
+        private fun createMouse(
+            number: Int,
+            sex: Mouse.Sex,
+            line: StrainTransgenicLine
+        ): Mouse =
+            entityManager.persistFlushFind(
+                Mouse(
+                    animalNumber = number,
+                    sex = sex,
+                    strain = line.strain,
+                    strainTransgenicLine = line,
+                    birthDate = LocalDate.of(2025, 1, 1)
+                )
+            )
+
+        private fun configureTransaction(connection: Connection) {
+            connection.transactionIsolation =
+                Connection.TRANSACTION_READ_COMMITTED
+
+            connection.autoCommit = false
+
+            connection.createStatement().use {
+                it.execute("SET LOCAL statement_timeout = '15s'")
+            }
+        }
+
+        private fun backendPid(connection: Connection): Int =
+            connection.createStatement().use { statement ->
+                statement.executeQuery(
+                    "SELECT pg_backend_pid()"
+                ).use { result ->
+                    check(result.next())
+                    result.getInt(1)
+                }
+            }
+
+        private fun insertMating(
+            connection: Connection,
+            femaleId: Long,
+            maleId: Long
+        ) {
+            connection.prepareStatement(
+                """
+            INSERT INTO mating (female_id, male_id)
+            VALUES (?, ?)
+            """.trimIndent()
+            ).use { statement ->
+                statement.setLong(1, femaleId)
+                statement.setLong(2, maleId)
+                statement.executeUpdate()
+            }
+        }
+
+        private fun awaitBlocking(
+            connection: Connection,
+            blockedPid: Int,
+            blockingPid: Int
+        ) {
+            val deadline = System.nanoTime() +
+                    TimeUnit.SECONDS.toNanos(5)
+
+            connection.prepareStatement(
+                "SELECT ? = ANY(pg_blocking_pids(?))"
+            ).use { statement ->
+
+                statement.setInt(1, blockingPid)
+                statement.setInt(2, blockedPid)
+
+                while (System.nanoTime() < deadline) {
+                    val blocked = statement.executeQuery().use {
+                        check(it.next())
+                        it.getBoolean(1)
+                    }
+
+                    if (blocked) {
+                        return
+                    }
+
+                    Thread.sleep(25)
+                }
+            }
+
+            throw AssertionError(
+                "Transaction $blockedPid was not blocked " +
+                        "by transaction $blockingPid"
+            )
+        }
+
+        private fun countActiveMatings(
+            connection: Connection,
+            maleId: Long
+        ): Int =
+            connection.prepareStatement(
+                """
+            SELECT COUNT(*)
+            FROM mating
+            WHERE male_id = ?
+              AND end_mating_date IS NULL
+            """.trimIndent()
+            ).use { statement ->
+                statement.setLong(1, maleId)
+
+                statement.executeQuery().use {
+                    check(it.next())
+                    it.getInt(1)
+                }
+            }
+
+        private fun cleanup(
+            maleId: Long,
+            mouseIds: List<Long>,
+            lineId: Long,
+            strainId: Long
+        ) {
+            dataSource.connection.use { connection ->
+                connection.autoCommit = false
+
+                try {
+                    delete(
+                        connection,
+                        "DELETE FROM mating WHERE male_id = ?",
+                        maleId
+                    )
+
+                    mouseIds.forEach { mouseId ->
+                        delete(
+                            connection,
+                            "DELETE FROM mouse WHERE id = ?",
+                            mouseId
+                        )
+                    }
+
+                    delete(
+                        connection,
+                        "DELETE FROM strain_transgenic_line WHERE id = ?",
+                        lineId
+                    )
+
+                    delete(
+                        connection,
+                        "DELETE FROM strain WHERE id = ?",
+                        strainId
+                    )
+
+                    connection.commit()
+                } catch (exception: Exception) {
+                    connection.rollback()
+                    throw exception
+                }
+            }
+        }
+
+        private fun delete(
+            connection: Connection,
+            sql: String,
+            id: Long
+        ) {
+            connection.prepareStatement(sql).use {
+                it.setLong(1, id)
+                it.executeUpdate()
+            }
         }
     }
 }
