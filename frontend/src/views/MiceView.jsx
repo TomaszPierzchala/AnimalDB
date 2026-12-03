@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 
 import AddNewRecordRow from './AddNewRecordRow';
 import EditRecordActionsRow from './EditRecordActionsRow.jsx';
-// import WorkInProgressBar from "./WorkInProgress";
+import WorkInProgressBar from "./WorkInProgress";
 import ErrorBanner from '../components/ErrorBanner';
 import MouseAnimalNumberInput from "../components/MouseAnimalNumberInput.jsx";
 import useFadingError from "../hooks/fadingError";
@@ -19,8 +19,7 @@ import {conditionalClearStorage} from '../utils/devUtils';
 const COLUMNS = [
     { name: 'animalNumber', label: 'Animal number' },
     { name: 'sex', label: 'Sex' },
-    { name: 'strainId', label: 'Strain' },
-    { name: 'strainTransgenicLineId', label: 'Transgenic line' },
+    { name: 'strainTransgenicLineId', label: 'Strain/Transgenic line' },
     { name: 'labProcedureId', label: 'Lab procedure' },
     { name: 'motherAnimalNumber', label: '♀ Mother Animal Number' },
     { name: 'fatherAnimalNumber', label: '♂ Father Animal Number' },
@@ -35,12 +34,13 @@ const COLUMNS = [
 const REQUIRED_COLUMNS = [
     'animalNumber',
     'sex',
-    'strainId'
+    'strainTransgenicLineId',
+    'motherAnimalNumber',
+    'fatherAnimalNumber'
 ];
 const EDITABLE_MOUSE_FIELDS = [
     'animalNumber',
     'sex',
-    'strainId',
     'strainTransgenicLineId',
     'labProcedureId',
     'motherAnimalNumber',
@@ -434,9 +434,6 @@ function MiceView() {
     // =========================
 
     function displayValue(mouse, columnName) {
-        if (columnName === 'strainId') {
-            return `${mouse.strainCode} — ${mouse.strainName}`;
-        }
         if (columnName === 'sex') {
             if (mouse.sex === 'M') {
                 return '♂ M';
@@ -482,30 +479,6 @@ function MiceView() {
                         )
                     }
                 />
-            );
-        }
-        if (column.name === 'strainId') {
-            return (
-                <select
-                    className="mice-select"
-                    value={editedMouse.strainId}
-                    onClick={event => event.stopPropagation()}
-                    onChange={event =>
-                        changeEditedMouseField(
-                            'strainId',
-                            Number(event.target.value)
-                        )
-                    }
-                >
-                    {strainOptions.map(strain => (
-                        <option
-                            key={strain.id}
-                            value={strain.id}
-                        >
-                            {strain.code} — {strain.name}
-                        </option>
-                    ))}
-                </select>
             );
         }
         if (column.name === 'sex') {
@@ -778,7 +751,7 @@ function MiceView() {
                 </button>
 
             </div>
-            {/*<WorkInProgressBar/>*/}
+            <WorkInProgressBar/>
         </section>
     );
 }
