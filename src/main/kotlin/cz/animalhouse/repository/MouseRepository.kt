@@ -11,7 +11,7 @@ import java.time.LocalDate
 
 interface MouseRepository : JpaRepository<Mouse, Long> {
 
-    @EntityGraph(attributePaths = ["strain"])
+    @EntityGraph(attributePaths = ["strainTransgenicLine.strain"])
     override fun findAll(pageable: Pageable): Page<Mouse>
 
     fun existsByAnimalNumber(animalNumber: Int): Boolean

@@ -458,7 +458,7 @@ class MouseServiceTest {
         val result =
             mouseService.create(request)
 
-        assertThat(result.strainTransgenicLineId)
+        assertThat(result.transgenicLineId)
             .isEqualTo(STAIN_TRTANSGENIC_LINE_ID)
 
         verify(transgenicLineRepository)

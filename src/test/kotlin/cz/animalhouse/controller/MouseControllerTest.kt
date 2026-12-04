@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
 
 import java.time.LocalDate
+import kotlin.Long
 
 @WebMvcTest(
     controllers = [MouseController::class],
@@ -140,7 +141,10 @@ class MouseControllerTest {
             .andExpect(jsonPath("$.id").value(1))
             .andExpect(jsonPath("$.animalNumber").value(1001))
             .andExpect(jsonPath("$.sex").value("M"))
-            .andExpect(jsonPath("$.strainId").value(10))
+            .andExpect(jsonPath("$.strainId").value(17))
+            .andExpect(jsonPath("$.transgenicLineId").value(10))
+            .andExpect(jsonPath("$.transgenicLineStrainCode").value("STR1"))
+            .andExpect(jsonPath("$.transgenicLineStrainName").value("FIRST strain"))
 
         verify(mouseService).findById(1L)
     }
@@ -184,7 +188,10 @@ class MouseControllerTest {
             .andExpect(jsonPath("$.id").value(1))
             .andExpect(jsonPath("$.animalNumber").value(1001))
             .andExpect(jsonPath("$.sex").value("M"))
-            .andExpect(jsonPath("$.strainId").value(10))
+            .andExpect(jsonPath("$.strainId").value(17))
+            .andExpect(jsonPath("$.transgenicLineId").value(10))
+            .andExpect(jsonPath("$.transgenicLineStrainCode").value("STR1"))
+            .andExpect(jsonPath("$.transgenicLineStrainName").value("FIRST strain"))
 
         val requestCaptor = argumentCaptor<MouseRequest>()
 
@@ -601,10 +608,11 @@ class MouseControllerTest {
             id = id,
             animalNumber = animalNumber,
             sex = sex,
-            strainId = 10L,
-            strainCode = "STR1",
-            strainName = "FIRST strain",
-            strainTransgenicLineId = 10L,
+            strainId = 17L,
+            transgenicLineId = 10L,
+            transgenicLineStrainCode = "STR1",
+            transgenicLineStrainName = "FIRST strain",
+            transgenicLineName = null,
             labProcedureId = null,
             motherAnimalNumber = motherAnimalNumber,
             fatherAnimalNumber = fatherAnimalNumber,

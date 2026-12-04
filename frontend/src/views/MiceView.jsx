@@ -14,6 +14,7 @@ import {todayAsInputDate} from '../utils/timeUtils'
 
 import './View.css';
 import {conditionalClearStorage} from '../utils/devUtils';
+import {getTransLines} from "../api/transgenicLineApi.js";
 
 
 const COLUMNS = [
@@ -41,7 +42,7 @@ const REQUIRED_COLUMNS = [
 const EDITABLE_MOUSE_FIELDS = [
     'animalNumber',
     'sex',
-    'strainTransgenicLineId',
+    'transgenicLineId',
     'labProcedureId',
     'motherAnimalNumber',
     'fatherAnimalNumber',
@@ -61,7 +62,7 @@ function createEmptyMouse(animalNumber) {
         animalNumber,
         sex: 'M',
         strainId: '',
-        strainTransgenicLineId: null,
+        transgenicLineId: null,
         labProcedureId: null,
         motherAnimalNumber: null,
         fatherAnimalNumber: null,
@@ -80,7 +81,7 @@ function toMouseRequest(mouse) {
         animalNumber: mouse.animalNumber,
         sex: mouse.sex,
         strainId: mouse.strainId,
-        strainTransgenicLineId: mouse.strainTransgenicLineId,
+        strainTransgenicLineId: mouse.transgenicLineId,
         labProcedureId: mouse.labProcedureId,
         motherAnimalNumber: mouse.motherAnimalNumber,
         fatherAnimalNumber: mouse.fatherAnimalNumber,
@@ -124,8 +125,9 @@ function MiceView() {
 
     const [mice, setMice] = useState([]);
     const [editedMouse, setEditedMouse] = useState(null);
-    const [strainOptions, setStrainOptions] = useState([]);
-
+    const [strainTransgenicLines, setStrainTrLines] = useState([]);
+    // const [strainTransgenicLineId, setStrainTrLineId] = useState(0)
+    // const [transgenicLinesByStrain, setTransgenicLinesByStrain] = useState([]);
 
     const STORAGE_KEY = 'miceSelectedColumns';
     const CLEAR_STORAGE = false
@@ -223,6 +225,22 @@ function MiceView() {
     // =========================
     // EFFECTS
     // =========================
+    useEffect(() => {
+        async function loadStrainTransgenicLines() {
+            try{
+                const strainData = await getTransLines();
+                setStrainTrLines(Array.isArray(strainData)
+                    ? strainData
+                    : [])
+            } catch (err) {
+                showError(
+                    `Could not load initial strainTransgenicLines.\n${err.message}`
+                );
+            }
+        }
+
+        loadStrainTransgenicLines();
+    }, []);
 
     useEffect(() => {
         loadMice();
@@ -239,11 +257,11 @@ function MiceView() {
     // =========================
     // DATA LOADING
     // =========================
-    async function loadStrainOptions() {
-        const strains = await getStrains();
-        setStrainOptions(strains);
-        return strains;
-    }
+/*    async function loadTransgenicLinesByStrain(strain) {
+        const lines = await getTransgenicLinesByStrain(strain);
+        setTransgenicLinesByStrain(lines);
+        return lines;
+    }*/
 
     async function loadMice() {
         try {
@@ -274,12 +292,11 @@ function MiceView() {
     async function startAddingMouse() {
         try {
             const nextAnimalNumber = await getNextAnimalNumber();
-            const strains = await loadStrainOptions();
 
             const newMouse = createEmptyMouse(nextAnimalNumber);
 
-            if (strains.length > 0) {
-                newMouse.strainId = strains[0].id;
+            if (strainTransgenicLines.length > 0) {
+                newMouse.transgenicLineId = strainTransgenicLines[0].id;
             }
 
             setEditedMouse(newMouse);
@@ -313,7 +330,7 @@ function MiceView() {
 
     async function startEditingMouse(mouse) {
         try {
-            await loadStrainOptions();
+            // await loadTransgenicLinesByStrain(mouse.strainId);
             setEditedMouse({ ...mouse });
 
         } catch (err) {
@@ -332,7 +349,7 @@ function MiceView() {
 
     function clearEditedMouse() {
         setEditedMouse(null);
-        setStrainOptions([]);
+        // setTransgenicLinesByStrain([]);
     }
 
     async function saveEditedMouse() {
@@ -434,6 +451,9 @@ function MiceView() {
     // =========================
 
     function displayValue(mouse, columnName) {
+        if (columnName === 'strainTransgenicLineId') {
+            return `${mouse.transgenicLineStrainCode} — ${mouse.transgenicLineStrainName} : ${mouse.transgenicLineName ?? "—"}`;
+        }
         if (columnName === 'sex') {
             if (mouse.sex === 'M') {
                 return '♂ M';
@@ -479,6 +499,30 @@ function MiceView() {
                         )
                     }
                 />
+            );
+        }
+        if (column.name === 'strainTransgenicLineId') {
+            return (
+                <select
+                    className="mice-select"
+                    value={editedMouse.transgenicLineId}
+                    onClick={event => event.stopPropagation()}
+                    onChange={event =>
+                        changeEditedMouseField(
+                            'transgenicLineId',
+                            Number(event.target.value)
+                        )
+                    }
+                >
+                    {strainTransgenicLines.map(transgenicLine => (
+                        <option
+                            key={transgenicLine.id}
+                            value={transgenicLine.id}
+                        >
+                            {transgenicLine.strainCode} — {transgenicLine.strainName} : {transgenicLine.name?? '—'}
+                        </option>
+                    ))}
+                </select>
             );
         }
         if (column.name === 'sex') {

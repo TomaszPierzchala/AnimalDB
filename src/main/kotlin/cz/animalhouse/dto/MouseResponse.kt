@@ -9,10 +9,11 @@ data class MouseResponse(
     val sex: Sex,
 
     val strainId: Long,
-    val strainCode: String,
-    val strainName: String,
+    val transgenicLineId: Long,
+    val transgenicLineStrainCode: String,
+    val transgenicLineStrainName: String,
+    val transgenicLineName: String?,
 
-    val strainTransgenicLineId: Long,
     val labProcedureId: Long?,
 
     val motherAnimalNumber: Int?,

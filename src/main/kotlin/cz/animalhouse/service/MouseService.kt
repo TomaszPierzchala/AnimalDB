@@ -389,11 +389,12 @@ class MouseService(
             animalNumber = animalNumber,
             sex = sex,
 
-            strainId = requireNotNull(strain.id),
-            strainCode = requireNotNull(strain.code),
-            strainName = requireNotNull(strain.name),
+            strainId = requireNotNull(strainTransgenicLine.strain.id),
+            transgenicLineId = requireNotNull(strainTransgenicLine.id),
+            transgenicLineStrainCode = requireNotNull(strainTransgenicLine.strain.code),
+            transgenicLineStrainName = requireNotNull(strainTransgenicLine.strain.name),
+            transgenicLineName = strainTransgenicLine.name,
 
-            strainTransgenicLineId = strainTransgenicLine.id,
             labProcedureId = labProcedure?.id,
 
             motherAnimalNumber = mother?.animalNumber,
