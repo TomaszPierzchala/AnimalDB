@@ -1,7 +1,9 @@
 package cz.animalhouse.service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +37,15 @@ public class StrainTransgenicLineService {
                 .stream()
                 .map(StrainTransgenicLineResponse::fromEntity)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, List<StrainTransgenicLineResponse>> findAllGroupedByStrainId() {
+        return findAll()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        StrainTransgenicLineResponse::strainId
+                ));
     }
 
     @Transactional(readOnly = true)

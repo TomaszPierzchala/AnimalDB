@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +25,7 @@ import cz.animalhouse.exception.DuplicateStrainTransgenicLineException;
 import cz.animalhouse.exception.StrainNotFoundException;
 import cz.animalhouse.repository.StrainRepository;
 import cz.animalhouse.repository.StrainTransgenicLineRepository;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class StrainTransgenicLineServiceTest {
@@ -67,6 +69,75 @@ class StrainTransgenicLineServiceTest {
         assertThat(result)
                 .extracting(StrainTransgenicLineResponse::name)
                 .containsExactly("OT-I", "OT-II");
+    }
+
+    @Test
+    void shouldFindAllTransgenicLinesGroupedByStrainId() {
+
+        Strain strain1= new Strain(
+                "C57BL6",
+                "C57BL/6");
+        Strain strain2 = new Strain(
+                "STR2",
+                "STR2/C");
+        Strain strain3 = new Strain(
+                "THIRD",
+                "3-3");
+        ReflectionTestUtils.setField(strain1, "id", 1L);
+        ReflectionTestUtils.setField(strain2, "id", 2L);
+        ReflectionTestUtils.setField(strain3, "id", 3L);
+
+        StrainTransgenicLine line11 =
+                new StrainTransgenicLine(strain1, "OT-I");
+        StrainTransgenicLine line12 =
+                new StrainTransgenicLine(strain1, "OT-II");
+
+        StrainTransgenicLine line21 =
+                new StrainTransgenicLine(strain2, "TR1");
+        StrainTransgenicLine line22 =
+                new StrainTransgenicLine(strain2, "TR2");
+
+        StrainTransgenicLine line31 =
+                new StrainTransgenicLine(strain3, "3-1");
+        StrainTransgenicLine line32 =
+                new StrainTransgenicLine(strain3, "3-2");
+
+        when(transgenicLineRepository.findAll())
+                .thenReturn(List.of(
+                        line11, line32, line21,
+                        line12, line31, line22
+                ));
+
+        Map<Long, List<StrainTransgenicLineResponse>> result =
+                transgenicLineService.findAllGroupedByStrainId();
+
+        assertThat(result)
+                .hasSize(3)
+                .containsOnlyKeys(
+                        strain1.getId(),
+                        strain2.getId(),
+                        strain3.getId()
+                );
+
+        assertThat(result.get(strain1.getId()))
+                .containsExactlyInAnyOrder(
+                        StrainTransgenicLineResponse.fromEntity(line11),
+                        StrainTransgenicLineResponse.fromEntity(line12)
+                );
+
+        assertThat(result.get(strain2.getId()))
+                .containsExactlyInAnyOrder(
+                        StrainTransgenicLineResponse.fromEntity(line21),
+                        StrainTransgenicLineResponse.fromEntity(line22)
+                );
+
+        assertThat(result.get(strain3.getId()))
+                .containsExactlyInAnyOrder(
+                        StrainTransgenicLineResponse.fromEntity(line31),
+                        StrainTransgenicLineResponse.fromEntity(line32)
+                );
+
+        verify(transgenicLineRepository).findAll();
     }
 
     @Test
