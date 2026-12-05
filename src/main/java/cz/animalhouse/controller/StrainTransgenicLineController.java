@@ -1,6 +1,7 @@
 package cz.animalhouse.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,6 +37,11 @@ public class StrainTransgenicLineController {
     @GetMapping
     public List<StrainTransgenicLineResponse> findAll() {
         return transgenicLineService.findAll();
+    }
+
+    @GetMapping("/grouped-by-strain")
+    public Map<Long, List<StrainTransgenicLineResponse>> findAllGroupedByStrainId() {
+        return transgenicLineService.findAllGroupedByStrainId();
     }
 
     @GetMapping("/{id}")

@@ -1,5 +1,7 @@
 package cz.animalhouse.controller;
 
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -10,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Map;
 
 import cz.animalhouse.exception.DuplicateStrainTransgenicLineException;
 import org.junit.jupiter.api.Test;
@@ -66,6 +69,87 @@ class StrainTransgenicLineControllerTest {
                 .andExpect(jsonPath("$[0].strainCode").value("C57BL6"))
                 .andExpect(jsonPath("$[1].strainName").value("C57BL/6/2"))
                 ;
+    }
+
+    @Test
+    void shouldReturnAllTransgenicLinesGroupedByStrainId() throws Exception {
+
+        StrainTransgenicLineResponse line11 =
+                new StrainTransgenicLineResponse(
+                        10L,
+                        1L,
+                        "C57BL6",
+                        "C57BL/6",
+                        "OT-I");
+
+        StrainTransgenicLineResponse line12 =
+                new StrainTransgenicLineResponse(
+                        11L,
+                        1L,
+                        "C57BL6_2",
+                        "C57BL/6/2",
+                        "OT-II");
+
+        StrainTransgenicLineResponse line21 =
+                new StrainTransgenicLineResponse(
+                        20L,
+                        2L,
+                        "STR2",
+                        "STR II",
+                        "A");
+
+        StrainTransgenicLineResponse line22 =
+                new StrainTransgenicLineResponse(
+                        21L,
+                        2L,
+                        "STR2",
+                        "STR II",
+                        "B");
+
+        StrainTransgenicLineResponse line31 =
+                new StrainTransgenicLineResponse(
+                        31L,
+                        3L,
+                        "THIRD",
+                        "_3_",
+                        "MOD");
+
+        when(transgenicLineService.findAllGroupedByStrainId())
+                .thenReturn(Map.of(
+                        1L, List.of(line11, line12),
+                        2L, List.of(line21, line22),
+                        3L, List.of(line31)
+                ));
+
+        mockMvc.perform(
+                        get("/api/transgenic-lines/grouped-by-strain"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isMap())
+                .andExpect(jsonPath("$.length()").value(3))
+
+                .andExpect(jsonPath("$['1']").isArray())
+                .andExpect(jsonPath("$['1'].length()").value(2))
+                .andExpect(jsonPath("$['1'][0].id").value(line11.id()))
+                .andExpect(jsonPath("$['1'][1].id").value(line12.id()))
+                .andExpect(jsonPath("$['1'][*].strainId").value(everyItem(is(1))))
+                .andExpect(jsonPath("$['1'][0].name").value("OT-I"))
+                .andExpect(jsonPath("$['1'][1].name").value("OT-II"))
+
+                .andExpect(jsonPath("$['2']").isArray())
+                .andExpect(jsonPath("$['2'].length()").value(2))
+                .andExpect(jsonPath("$['2'][0].id").value(line21.id()))
+                .andExpect(jsonPath("$['2'][1].id").value(line22.id()))
+                .andExpect(jsonPath("$['2'][*].strainId").value(everyItem(is(2))))
+                .andExpect(jsonPath("$['2'][0].name").value("A"))
+                .andExpect(jsonPath("$['2'][1].name").value("B"))
+
+                .andExpect(jsonPath("$['3']").isArray())
+                .andExpect(jsonPath("$['3'].length()").value(1))
+                .andExpect(jsonPath("$['3'][0].id").value(line31.id()))
+                .andExpect(jsonPath("$['3'][0].strainId").value(3))
+                .andExpect(jsonPath("$['3'][0].name").value("MOD"));
+
+        verify(transgenicLineService).findAllGroupedByStrainId();
     }
 
     @Test
