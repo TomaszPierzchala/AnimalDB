@@ -7,6 +7,10 @@ export function getTransLines() {
   return apiJson(TRANSLINE_API_URL);
 }
 
+export function getTransLinesGroupedByStrainId() {
+    return apiJson(`${TRANSLINE_API_URL}/grouped-by-strain`);
+}
+
 export function createTransLine(transLine) {
   return apiJson(TRANSLINE_API_URL, {
     method: 'POST',

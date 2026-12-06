@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 
 import AddNewRecordRow from './AddNewRecordRow';
 import EditRecordActionsRow from './EditRecordActionsRow.jsx';
@@ -9,12 +9,11 @@ import useFadingError from "../hooks/fadingError";
 import {useEditKeyDown} from '../hooks/useEditKeyDown'
 
 import {createMouse, deleteMouse, getMice, getNextAnimalNumber, updateMouse} from '../api/miceApi';
-import {getStrains} from "../api/strainApi.js";
 import {todayAsInputDate} from '../utils/timeUtils'
 
 import './View.css';
 import {conditionalClearStorage} from '../utils/devUtils';
-import {getTransLines} from "../api/transgenicLineApi.js";
+import {getTransLinesGroupedByStrainId} from "../api/transgenicLineApi.js";
 
 
 const COLUMNS = [
@@ -125,7 +124,14 @@ function MiceView() {
 
     const [mice, setMice] = useState([]);
     const [editedMouse, setEditedMouse] = useState(null);
-    const [strainTransgenicLines, setStrainTrLines] = useState([]);
+    const [strainTransgenicLinesByStrainId, setStrainTrLinesByStrainId] = useState({});
+    const strainTransgenicLines = useMemo(
+        () => {
+            console.log("useMemo: Flattening transgenic lines");
+            return Object.values(strainTransgenicLinesByStrainId).flat()
+        },
+        [strainTransgenicLinesByStrainId]
+    );
     // const [strainTransgenicLineId, setStrainTrLineId] = useState(0)
     // const [transgenicLinesByStrain, setTransgenicLinesByStrain] = useState([]);
 
@@ -161,7 +167,7 @@ function MiceView() {
 
                 return [...new Set(validParsedAndRequired)]; // UNIQUE
 
-            } catch(err) {
+            } catch (err) {
                 console.error(
                     `Could not read saved 'miceSelectedColumns':`,
                     err.message
@@ -228,10 +234,14 @@ function MiceView() {
     useEffect(() => {
         async function loadStrainTransgenicLines() {
             try{
-                const strainData = await getTransLines();
-                setStrainTrLines(Array.isArray(strainData)
-                    ? strainData
-                    : [])
+                const strainData = await getTransLinesGroupedByStrainId();
+                setStrainTrLinesByStrainId(
+                    strainData !== null &&
+                    typeof strainData === 'object' &&
+                    !Array.isArray(strainData)
+                        ? strainData
+                        : {}
+                );
             } catch (err) {
                 showError(
                     `Could not load initial strainTransgenicLines.\n${err.message}`
@@ -502,6 +512,10 @@ function MiceView() {
             );
         }
         if (column.name === 'strainTransgenicLineId') {
+            const lines = isAddingMouse
+                ? strainTransgenicLines
+                : (strainTransgenicLinesByStrainId[editedMouse.strainId] ?? []);
+
             return (
                 <select
                     className="mice-select"
@@ -514,7 +528,7 @@ function MiceView() {
                         )
                     }
                 >
-                    {strainTransgenicLines.map(transgenicLine => (
+                    {lines.map(transgenicLine => (
                         <option
                             key={transgenicLine.id}
                             value={transgenicLine.id}
