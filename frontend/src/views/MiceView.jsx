@@ -56,11 +56,12 @@ const EDITABLE_MOUSE_FIELDS = [
 const PAGE_SIZE = 20;
 
 function createEmptyMouse(animalNumber) {
+    const TEMPORARY_STRAIN_ID = 1
     return {
         id: null,
         animalNumber,
         sex: 'M',
-        strainId: '',
+        strainId: TEMPORARY_STRAIN_ID,
         transgenicLineId: null,
         labProcedureId: null,
         motherAnimalNumber: null,
@@ -322,7 +323,8 @@ function MiceView() {
         if(notValidAnimalNumberError()) return
 
         try {
-            await createMouse(editedMouse);
+            await createMouse(
+                toMouseRequest(editedMouse));
 
             clearEditedMouse();
             await loadMice();
