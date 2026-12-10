@@ -25,6 +25,8 @@ import org.springframework.test.context.ActiveProfiles
 class MouseRepositoryTest {
 
     private val FIXED_TODAY = LocalDate.of(2026, 10, 19)
+    private val FEMALE_BIRTH_DATE_CUTOFF = FIXED_TODAY.minusWeeks(4)
+    private val MALE_BIRTH_DATE_CUTOFF = FIXED_TODAY.minusWeeks(5)
 
     companion object {
         @JvmField
@@ -398,10 +400,9 @@ class MouseRepositoryTest {
         val result =
             mouseRepository.findParentCandidates(
                 infix = "2601",
-                sex = "F",
-                currentDate = FIXED_TODAY,
-                femaleMinAgeWeeks = 4,
-                maleMinAgeWeeks = 5
+                strainId = trLine.strain.id,
+                sex = Mouse.Sex.F,
+                birthDateCutoff = FEMALE_BIRTH_DATE_CUTOFF
             )
 
         assertThat(result)
@@ -417,17 +418,16 @@ class MouseRepositoryTest {
         val result =
             mouseRepository.findParentCandidates(
                 infix = "999",
-                sex = "F",
-                currentDate = FIXED_TODAY,
-                femaleMinAgeWeeks = 4,
-                maleMinAgeWeeks = 5
+                strainId = 19L,
+                sex = Mouse.Sex.F,
+                birthDateCutoff = FEMALE_BIRTH_DATE_CUTOFF
             )
 
         assertThat(result).isEmpty()
     }
 
     @Test
-    fun `findParentCandidates should return at most ten mice`() {
+    fun `findParentCandidates should return at most twenty mice`() {
         val strain = strainRepository.save(
             Strain(
                 "C57BL6",
@@ -454,23 +454,30 @@ class MouseRepositoryTest {
                 createMouse(723012, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
                 createMouse(723013, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
                 createMouse(723014, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
+                createMouse(723015, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
+                createMouse(723016, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
+                createMouse(723017, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
+                createMouse(723018, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
+                createMouse(723019, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
+                createMouse(723020, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
+                createMouse(723021, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
+                createMouse(723022, Mouse.Sex.F, strain = strain, strainTransgenicLine = trLine),
             )
         )
 
         val result =
             mouseRepository.findParentCandidates(
                 infix = "723",
-                sex = "F",
-                currentDate = FIXED_TODAY,
-                femaleMinAgeWeeks = 4,
-                maleMinAgeWeeks = 5
+                strainId = trLine.strain.id,
+                sex = Mouse.Sex.F,
+                birthDateCutoff = FEMALE_BIRTH_DATE_CUTOFF
             )
 
-        assertThat(result).hasSize(10)
+        assertThat(result).hasSize(20)
         assertThat(result)
             .extracting<Int> { it.animalNumber }
             .containsExactlyElementsOf(
-                (723001..723010).toList()
+                (723001..723020).toList()
             )
     }
 
@@ -549,10 +556,9 @@ class MouseRepositoryTest {
 
         val result = mouseRepository.findParentCandidates(
             infix = "723",
-            sex = "F",
-            currentDate = FIXED_TODAY,
-            femaleMinAgeWeeks = 4,
-            maleMinAgeWeeks = 5
+            strainId = strainTransgenicLine.strain.id,
+            sex = Mouse.Sex.F,
+            birthDateCutoff = FEMALE_BIRTH_DATE_CUTOFF
         )
 
         assertThat(result)
@@ -641,10 +647,9 @@ class MouseRepositoryTest {
 
         val result = mouseRepository.findParentCandidates(
             infix = "130",
-            sex = "M",
-            currentDate = FIXED_TODAY,
-            femaleMinAgeWeeks = 4,
-            maleMinAgeWeeks = 5
+            strainId = strainTransgenicLine.strain.id,
+            sex = Mouse.Sex.M,
+            birthDateCutoff = MALE_BIRTH_DATE_CUTOFF
         )
 
         assertThat(result)

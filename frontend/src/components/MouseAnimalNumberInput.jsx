@@ -1,35 +1,39 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {getParentCandidates} from '../api/miceApi';
 
 function MouseAnimalNumberInput({
-                                     value,
-                                     sex,
-                                     onChange
-                                 }) {
+                                    value,
+                                    strainId,
+                                    sex,
+                                    onValueChangeCallback
+                                }) {
     const [candidates, setCandidates] = useState([]);
 
-    async function handleChange(event) {
-        const text = event.target.value;
+    useEffect(() => {
+        loadCandidates(String(value ?? ''));
+    }, []);
 
-        onChange(
-            text === ''
-                ? null
-                : Number(text)
-        );
-
-        if (text.length < 1) {
-            setCandidates([]);
-            return;
-        }
-
+    async function loadCandidates(text) {
         try {
             const result =
-                await getParentCandidates(text, sex);
+                await getParentCandidates(text, strainId, sex);
 
             setCandidates(result);
         } catch {
             setCandidates([]);
         }
+    }
+
+    async function handleChange(event) {
+        const text = event.target.value;
+
+        onValueChangeCallback(
+            text === ''
+                ? null
+                : Number(text)
+        );
+
+        await loadCandidates(text);
     }
 
     return (
@@ -38,7 +42,10 @@ function MouseAnimalNumberInput({
                 type="number"
                 value={value ?? ''}
                 list={`parent-${sex}-candidates`}
-                onClick={event => event.stopPropagation()}
+                onClick={event => {
+                    event.stopPropagation();
+                    event.currentTarget.showPicker?.();
+                }}
                 onChange={handleChange}
             />
 

@@ -37,9 +37,10 @@ class MouseController(
     @GetMapping("/parent-candidates")
     fun getParentCandidates(
         @RequestParam infix: String,
+        @RequestParam strainId: Long,
         @RequestParam sex: String
     ): List<ParentCandidateResponse> =
-        mouseService.findParentCandidates(infix, sex)
+        mouseService.findParentCandidates(infix, strainId, sex)
 
     @GetMapping("/mating-candidates")
     fun getMatingCandidates(

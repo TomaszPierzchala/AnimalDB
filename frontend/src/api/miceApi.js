@@ -24,9 +24,10 @@ export function getNextAnimalNumber() {
     );
 }
 
-export async function getParentCandidates(infix, sex) {
+export async function getParentCandidates(infix, strainId, sex) {
     const params = new URLSearchParams({
         infix,
+        strainId,
         sex
     });
 

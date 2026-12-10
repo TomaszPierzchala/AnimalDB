@@ -488,8 +488,9 @@ function MiceView() {
             return (
                 <MouseAnimalNumberInput
                     value={editedMouse.motherAnimalNumber}
+                    strainId={editedMouse.strainId}
                     sex="F"
-                    onChange={value =>
+                    onValueChangeCallback={value =>
                         changeEditedMouseField(
                             'motherAnimalNumber',
                             value
@@ -503,8 +504,9 @@ function MiceView() {
             return (
                 <MouseAnimalNumberInput
                     value={editedMouse.fatherAnimalNumber}
+                    strainId={editedMouse.strainId}
                     sex="M"
-                    onChange={value =>
+                    onValueChangeCallback={value =>
                         changeEditedMouseField(
                             'fatherAnimalNumber',
                             value

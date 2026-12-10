@@ -271,17 +271,24 @@ class MouseService(
     @Transactional(readOnly = true)
     fun findParentCandidates(
         infix: String,
+        strainId: Long,
         sex: String
     ): List<ParentCandidateResponse> {
+        val minAgeWeeks = when (sex) {
+            "F" -> breedingProperties.femaleMinAgeWeeks
+            "M" -> breedingProperties.maleMinAgeWeeks
+            else -> throw IllegalArgumentException("Invalid sex: $sex")
+        }
 
         val currentDate = LocalDate.now(clock)
 
+        val birthDateCutoff = currentDate.minusWeeks(minAgeWeeks.toLong())
+
         return mouseRepository.findParentCandidates(
-        infix = infix,
-        sex = sex,
-        currentDate = currentDate,
-        femaleMinAgeWeeks = breedingProperties.femaleMinAgeWeeks,
-        maleMinAgeWeeks = breedingProperties.maleMinAgeWeeks,
+            infix,
+            strainId,
+            Mouse.Sex.valueOf(sex),
+            birthDateCutoff
         ).map {
             ParentCandidateResponse(
                 animalNumber = it.animalNumber

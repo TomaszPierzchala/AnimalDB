@@ -1673,10 +1673,9 @@ class MouseServiceTest {
         whenever(
             mouseRepository.findParentCandidates(
                 infix = eq("723"),
-                sex = eq("F"),
-                currentDate = any<LocalDate>(),
-                femaleMinAgeWeeks = any<Int>(),
-                maleMinAgeWeeks = any<Int>()
+                strainId = eq(strainTransgenicLine.strain.id),
+                sex = eq(Mouse.Sex.F),
+                birthDateCutoff = any<LocalDate>()
             )
         ).thenReturn(
             listOf(mouse1, mouse2)
@@ -1685,6 +1684,7 @@ class MouseServiceTest {
         val result =
             mouseService.findParentCandidates(
                 infix = "723",
+                strainId = strainTransgenicLine.strain.id,
                 sex = "F"
             )
 
@@ -1700,10 +1700,9 @@ class MouseServiceTest {
         verify(mouseRepository)
             .findParentCandidates(
                 infix = eq("723"),
-                sex = eq("F"),
-                currentDate = any<LocalDate>(),
-                femaleMinAgeWeeks = any<Int>(),
-                maleMinAgeWeeks = any<Int>()
+                strainId = eq(strainTransgenicLine.strain.id),
+                sex = eq(Mouse.Sex.F),
+                birthDateCutoff = any<LocalDate>()
             )
     }
 
@@ -1712,16 +1711,16 @@ class MouseServiceTest {
         whenever(
             mouseRepository.findParentCandidates(
                 infix = eq("999"),
-                sex = eq("F"),
-                currentDate = any<LocalDate>(),
-                femaleMinAgeWeeks = any<Int>(),
-                maleMinAgeWeeks = any<Int>()
+                strainId = any<Long>(),
+                sex = eq(Mouse.Sex.F),
+                birthDateCutoff = any<LocalDate>()
             )
         ).thenReturn(emptyList())
 
         val result =
             mouseService.findParentCandidates(
                 infix = "999",
+                strainId = strainTransgenicLine.strain.id,
                 sex = "F"
             )
 
@@ -1730,10 +1729,9 @@ class MouseServiceTest {
         verify(mouseRepository)
             .findParentCandidates(
                 infix = eq("999"),
-                sex = eq("F"),
-                currentDate = any<LocalDate>(),
-                femaleMinAgeWeeks = any<Int>(),
-                maleMinAgeWeeks = any<Int>()
+                strainId = eq(strainTransgenicLine.strain.id),
+                sex = eq(Mouse.Sex.F),
+                birthDateCutoff = any<LocalDate>()
             )
     }
 

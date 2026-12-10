@@ -536,6 +536,7 @@ class MouseControllerTest {
 
         whenever(mouseService.findParentCandidates(
             any<String>(),
+            any<Long>(),
             eq("F")))
             .thenReturn(
                 listOf(parent1, parent2)
@@ -545,13 +546,14 @@ class MouseControllerTest {
             get("/api/mice/parent-candidates")
                 .param("infix", "431")
                 .param("sex", "F")
+                .param("strainId", "1913")
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.length()").value(2))
             .andExpect(jsonPath("$[0].animalNumber").value(431001))
             .andExpect(jsonPath("$[1].animalNumber").value(431002))
 
-        verify(mouseService).findParentCandidates(any<String>(), any<String>())
+        verify(mouseService).findParentCandidates(any<String>(), any<Long>(), any<String>())
     }
 
     @Test

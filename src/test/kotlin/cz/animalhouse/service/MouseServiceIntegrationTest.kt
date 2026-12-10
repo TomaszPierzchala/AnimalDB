@@ -208,7 +208,8 @@ class MouseServiceIntegrationTest {
 
         entityManager.clear()
 
-        val parentCandidates: List<ParentCandidateResponse> = mouseService.findParentCandidates("1713", "F")
+        val parentCandidates: List<ParentCandidateResponse> =
+            mouseService.findParentCandidates("1713", strainTransgenicLine.strain.id,"F")
         assertThat(parentCandidates)
             .extracting<Int> { it.animalNumber }
             .containsExactly(

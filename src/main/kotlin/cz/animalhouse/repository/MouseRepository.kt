@@ -31,38 +31,28 @@ interface MouseRepository : JpaRepository<Mouse, Long> {
 
     fun findByAnimalNumber(animalNumber: Int): Mouse?
 
+    @EntityGraph(attributePaths = ["strainTransgenicLine.strain"])
     @Query(
-        value = """
-        SELECT *
-        FROM mouse
-        WHERE CAST(animal_number AS TEXT) LIKE CONCAT('%', :infix, '%')
-          AND sex = :sex
-          AND death_date IS NULL
-          AND (
-                birth_date IS NULL
-                OR (
-                    sex = 'F'
-                    AND birth_date < CAST(:currentDate AS DATE)
-                        - (:femaleMinAgeWeeks * 7)
-                )
-                OR (
-                    sex = 'M'
-                    AND birth_date < CAST(:currentDate AS DATE)
-                        - (:maleMinAgeWeeks * 7)
-                )
-              )
-        ORDER BY
-            birth_date DESC NULLS FIRST
-        LIMIT 10
-    """,
-        nativeQuery = true
+        """
+    SELECT m
+    FROM Mouse m
+    WHERE CAST(m.animalNumber AS String) LIKE CONCAT('%', :infix, '%')
+      AND m.sex = :sex
+      AND m.deathDate IS NULL
+      AND m.strainTransgenicLine.strain.id = :strainId
+      AND (
+          m.birthDate IS NULL
+          OR m.birthDate < :birthDateCutoff
+      )
+    ORDER BY m.birthDate DESC NULLS FIRST
+    LIMIT 20
+    """
     )
     fun findParentCandidates(
         @Param("infix") infix: String,
-        @Param("sex") sex: String,
-        @Param("currentDate") currentDate: LocalDate,
-        @Param("femaleMinAgeWeeks") femaleMinAgeWeeks: Int,
-        @Param("maleMinAgeWeeks") maleMinAgeWeeks: Int
+        @Param("strainId") strainId: Long,
+        @Param("sex") sex: Mouse.Sex,
+        @Param("birthDateCutoff") birthDateCutoff: LocalDate
     ): List<Mouse>
 
     @Query(
