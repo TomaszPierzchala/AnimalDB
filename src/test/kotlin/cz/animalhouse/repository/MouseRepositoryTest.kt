@@ -773,6 +773,118 @@ class MouseRepositoryTest {
     }
 
     @Test
+    fun `findParentCandidates should apply remaining filters when infix is empty`() {
+        val strain_A = strainRepository.save(
+            Strain(
+                "A",
+                "-"
+            )
+        )
+        val strain_B = strainRepository.save(
+            Strain(
+                "B",
+                "-"
+            )
+        )
+
+        val transgenicLine_A1 = strainTransgenicLineRepository.save(
+            StrainTransgenicLine(strain_A, "OT-I")
+        )
+        val transgenicLine_A2 = strainTransgenicLineRepository.save(
+            StrainTransgenicLine(strain_A, "OT-II")
+        )
+        val transgenicLine_B3 = strainTransgenicLineRepository.save(
+            StrainTransgenicLine(strain_B, "OT-III")
+        )
+
+        val maleTooYoung = Mouse(
+            animalNumber = 1301,
+            sex = Mouse.Sex.M,
+            strain = transgenicLine_A1.strain,
+            strainTransgenicLine = transgenicLine_A1,
+            birthDate = FIXED_TODAY.minusWeeks(5)
+        )
+
+        val maleOldEnough = Mouse(
+            animalNumber = 2001,
+            sex = Mouse.Sex.M,
+            strain = transgenicLine_A1.strain,
+            strainTransgenicLine = transgenicLine_A1,
+            birthDate = FIXED_TODAY.minusWeeks(6)
+        )
+        val femaleOldEnough = Mouse(
+            animalNumber = 1302,
+            sex = Mouse.Sex.F,
+            strain = transgenicLine_A1.strain,
+            strainTransgenicLine = transgenicLine_A1,
+            birthDate = FIXED_TODAY.minusWeeks(6)
+        )
+        val maleOldEnoughButStrain_B = Mouse(
+            animalNumber = 1303,
+            sex = Mouse.Sex.M,
+            strain = transgenicLine_B3.strain,
+            strainTransgenicLine = transgenicLine_B3,
+            birthDate = FIXED_TODAY.minusWeeks(6)
+        )
+
+        val maleNoBirthDate = Mouse(
+            animalNumber = 2002,
+            sex = Mouse.Sex.M,
+            strain = transgenicLine_A2.strain,
+            strainTransgenicLine = transgenicLine_A2,
+            birthDate = null
+        )
+
+        val deadMale = Mouse(
+            animalNumber = 1304,
+            sex = Mouse.Sex.M,
+            strain = transgenicLine_A2.strain,
+            strainTransgenicLine = transgenicLine_A2,
+            birthDate = FIXED_TODAY.minusWeeks(10),
+            deathDate = FIXED_TODAY.minusDays(1)
+        )
+
+        val maleOldEnoughButYounger = Mouse(
+            animalNumber = 2003,
+            sex = Mouse.Sex.M,
+            strain = transgenicLine_A1.strain,
+            strainTransgenicLine = transgenicLine_A1,
+            birthDate = FIXED_TODAY.minusWeeks(6).plusDays(3)
+        )
+        val oldEnoughEvenOlderButFemale = Mouse(
+            animalNumber = 1305,
+            sex = Mouse.Sex.F,
+            strain = transgenicLine_A2.strain,
+            strainTransgenicLine = transgenicLine_A2,
+            birthDate = FIXED_TODAY.minusWeeks(6).minusDays(4)
+        )
+
+        mouseRepository.saveAllAndFlush(
+            listOf(
+                maleTooYoung,
+                maleOldEnough,
+                maleNoBirthDate,
+                femaleOldEnough,
+                maleOldEnoughButStrain_B,
+                oldEnoughEvenOlderButFemale,
+                deadMale,
+                maleOldEnoughButYounger
+            )
+        )
+
+        val result = mouseRepository.findParentCandidates(
+            infix = "",
+            strainId = transgenicLine_A1.strain.id,
+            sex = Mouse.Sex.M,
+            birthDateCutoff = MALE_BIRTH_DATE_CUTOFF
+        )
+
+        assertThat(result)
+            .extracting<Int> { it.animalNumber }
+            .containsExactlyInAnyOrder(2001, 2002, 2003)
+    }
+
+    @Test
     fun `findCandidatesForFutureParents should find mice by sex and transgenicLine`() {
         val strain = strainRepository.save(
             Strain(
