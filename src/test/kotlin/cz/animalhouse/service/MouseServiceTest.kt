@@ -41,6 +41,15 @@ class MouseServiceTest {
     private val FIXED_TODAY = TestClock.FIXED_TODAY
     private val clock = TestClock.clock
 
+    private val FEMALE_MIN_AGE_WEEKS = 14
+    private val MALE_MIN_AGE_WEEKS = 25
+
+    private val FEMALE_BIRTH_DATE_CUTOFF =
+        FIXED_TODAY.minusWeeks(FEMALE_MIN_AGE_WEEKS.toLong())
+
+    private val MALE_BIRTH_DATE_CUTOFF =
+        FIXED_TODAY.minusWeeks(MALE_MIN_AGE_WEEKS.toLong())
+
     @Mock
     private lateinit var mouseRepository: MouseRepository
 
@@ -1670,12 +1679,15 @@ class MouseServiceTest {
             sex = Mouse.Sex.F
         )
 
+        whenever(breedingProperties.femaleMinAgeWeeks)
+            .thenReturn(FEMALE_MIN_AGE_WEEKS)
+
         whenever(
             mouseRepository.findParentCandidates(
                 infix = eq("723"),
                 strainId = eq(strainTransgenicLine.strain.id),
                 sex = eq(Mouse.Sex.F),
-                birthDateCutoff = any<LocalDate>()
+                birthDateCutoff = eq(FEMALE_BIRTH_DATE_CUTOFF)
             )
         ).thenReturn(
             listOf(mouse1, mouse2)
@@ -1702,8 +1714,38 @@ class MouseServiceTest {
                 infix = eq("723"),
                 strainId = eq(strainTransgenicLine.strain.id),
                 sex = eq(Mouse.Sex.F),
-                birthDateCutoff = any<LocalDate>()
+                birthDateCutoff = eq(FEMALE_BIRTH_DATE_CUTOFF)
             )
+    }
+
+    @Test
+    fun `findParentCandidates should use male minimum age for males`() {
+        val strainId = strainTransgenicLine.strain.id
+
+        whenever(breedingProperties.maleMinAgeWeeks)
+            .thenReturn(MALE_MIN_AGE_WEEKS)
+
+        whenever(
+            mouseRepository.findParentCandidates(
+                infix = eq("723"),
+                strainId = eq(strainId),
+                sex = eq(Mouse.Sex.M),
+                birthDateCutoff = eq(MALE_BIRTH_DATE_CUTOFF)
+            )
+        ).thenReturn(emptyList())
+
+        mouseService.findParentCandidates(
+            infix = "723",
+            strainId = strainId,
+            sex = "M"
+        )
+
+        verify(mouseRepository).findParentCandidates(
+            infix = eq("723"),
+            strainId = eq(strainId),
+            sex = eq(Mouse.Sex.M),
+            birthDateCutoff = eq(MALE_BIRTH_DATE_CUTOFF)
+        )
     }
 
     @Test
@@ -1713,9 +1755,11 @@ class MouseServiceTest {
                 infix = eq("999"),
                 strainId = any<Long>(),
                 sex = eq(Mouse.Sex.F),
-                birthDateCutoff = any<LocalDate>()
+                birthDateCutoff = eq(FEMALE_BIRTH_DATE_CUTOFF)
             )
         ).thenReturn(emptyList())
+        whenever(breedingProperties.femaleMinAgeWeeks)
+            .thenReturn(FEMALE_MIN_AGE_WEEKS)
 
         val result =
             mouseService.findParentCandidates(
@@ -1731,7 +1775,7 @@ class MouseServiceTest {
                 infix = eq("999"),
                 strainId = eq(strainTransgenicLine.strain.id),
                 sex = eq(Mouse.Sex.F),
-                birthDateCutoff = any<LocalDate>()
+                birthDateCutoff = eq(FEMALE_BIRTH_DATE_CUTOFF)
             )
     }
 
