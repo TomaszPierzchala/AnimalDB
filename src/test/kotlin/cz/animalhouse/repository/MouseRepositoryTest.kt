@@ -715,6 +715,64 @@ class MouseRepositoryTest {
     }
 
     @Test
+    fun `findParentCandidates should return only mice belonging to the requested strain`() {
+        val strain_A = strainRepository.save(
+            Strain(
+                "A",
+                "-"
+            )
+        )
+        val strain_B = strainRepository.save(
+            Strain(
+                "B",
+                "-"
+            )
+        )
+
+        val transgenicLine_A1 = strainTransgenicLineRepository.save(
+            StrainTransgenicLine(strain_A, "OT-I")
+        )
+        val transgenicLine_A2 = strainTransgenicLineRepository.save(
+            StrainTransgenicLine(strain_A, "OT-II")
+        )
+        val transgenicLine_B3 = strainTransgenicLineRepository.save(
+            StrainTransgenicLine(strain_B, "OT-III")
+        )
+
+        val mouse_A1 = Mouse(
+            animalNumber = 191301,
+            sex = Mouse.Sex.M,
+            strain = transgenicLine_A1.strain,
+            strainTransgenicLine = transgenicLine_A1
+        )
+        val mouse_A2 = Mouse(
+            animalNumber = 191307,
+            sex = Mouse.Sex.M,
+            strain = transgenicLine_A2.strain,
+            strainTransgenicLine = transgenicLine_A2
+        )
+        val mouse_B3 = Mouse(
+            animalNumber = 191309,
+            sex = Mouse.Sex.M,
+            strain = transgenicLine_B3.strain,
+            strainTransgenicLine = transgenicLine_B3
+        )
+
+        mouseRepository.saveAllAndFlush(listOf(mouse_A1, mouse_A2, mouse_B3))
+
+        val result = mouseRepository.findParentCandidates(
+            infix = "1913",
+            strainId = transgenicLine_A2.strain.id,
+            sex = Mouse.Sex.M,
+            birthDateCutoff = FEMALE_BIRTH_DATE_CUTOFF
+        )
+
+        assertThat(result)
+            .extracting<Int> { it.animalNumber }
+            .containsExactlyInAnyOrder(191301, 191307)
+    }
+
+    @Test
     fun `findCandidatesForFutureParents should find mice by sex and transgenicLine`() {
         val strain = strainRepository.save(
             Strain(
