@@ -1780,6 +1780,26 @@ class MouseServiceTest {
     }
 
     @Test
+    fun `findParentCandidates should reject invalid sex`() {
+        assertThatThrownBy {
+            mouseService.findParentCandidates(
+                infix = "723",
+                strainId = 19L,
+                sex = "X"
+            )
+        }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessage("Invalid sex: X")
+
+        verify(mouseRepository, never()).findParentCandidates(
+            any<String>(),
+            any<Long>(),
+            any<Mouse.Sex>(),
+            any<LocalDate>()
+        )
+    }
+
+    @Test
     fun `findCandidatesForFutureParents should return parent candidates`() {
         val mouse1 = createMouse(
             id = 17,
