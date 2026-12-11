@@ -663,6 +663,58 @@ class MouseRepositoryTest {
     }
 
     @Test
+    fun `findParentCandidates should filter by transgenic line strain instead of mouse strain`() {
+        val strain = strainRepository.save(
+            Strain(
+                "C57BL6",
+                "C57BL/6"
+            )
+        )
+
+        val theStrain = strainRepository.save(
+            Strain(
+                "TheOne",
+                "One"
+            )
+        )
+        val theStrainTransgenicLine = strainTransgenicLineRepository.save(
+            StrainTransgenicLine(theStrain, "ABCD")
+        )
+
+        val theMouse = Mouse(
+            animalNumber = 913002,
+            sex = Mouse.Sex.M,
+            strain = strain,
+            strainTransgenicLine = theStrainTransgenicLine,
+            birthDate = FIXED_TODAY.minusWeeks(6)
+        )
+
+        mouseRepository.saveAndFlush(theMouse);
+
+        val result = mouseRepository.findParentCandidates(
+            infix = "130",
+            strainId = theStrainTransgenicLine.strain.id,
+            sex = Mouse.Sex.M,
+            birthDateCutoff = MALE_BIRTH_DATE_CUTOFF
+        )
+
+        assertThat(result)
+            .extracting<Int> { it.animalNumber }
+            .containsExactly(
+                913002
+            )
+
+        val empty = mouseRepository.findParentCandidates(
+            infix = "130",
+            strainId = strain.id,
+            sex = Mouse.Sex.M,
+            birthDateCutoff = MALE_BIRTH_DATE_CUTOFF
+        )
+
+        assertThat(empty).isEmpty()
+    }
+
+    @Test
     fun `findCandidatesForFutureParents should find mice by sex and transgenicLine`() {
         val strain = strainRepository.save(
             Strain(
