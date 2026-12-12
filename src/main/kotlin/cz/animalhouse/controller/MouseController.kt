@@ -5,6 +5,7 @@ import cz.animalhouse.dto.MouseResponse
 import cz.animalhouse.dto.ParentCandidateResponse
 import cz.animalhouse.service.MouseService
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Positive
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
@@ -37,7 +38,7 @@ class MouseController(
     @GetMapping("/parent-candidates")
     fun getParentCandidates(
         @RequestParam infix: String,
-        @RequestParam strainId: Long,
+        @RequestParam @Positive strainId: Long,
         @RequestParam sex: String
     ): List<ParentCandidateResponse> =
         mouseService.findParentCandidates(infix, strainId, sex)

@@ -9,12 +9,15 @@ import cz.animalhouse.exception.DuplicateMouseAnimalNumberException
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 import org.springframework.beans.factory.annotation.Autowired
@@ -553,7 +556,80 @@ class MouseControllerTest {
             .andExpect(jsonPath("$[0].animalNumber").value(431001))
             .andExpect(jsonPath("$[1].animalNumber").value(431002))
 
-        verify(mouseService).findParentCandidates(any<String>(), any<Long>(), any<String>())
+        verify(mouseService).findParentCandidates("431", 1913L, "F")
+    }
+
+    @Test
+    fun `getParentCandidates should accept empty infix`() {
+        val parent1 = ParentCandidateResponse(
+            animalNumber = 431001
+        )
+
+        val parent2 = ParentCandidateResponse(
+            animalNumber = 431002
+        )
+
+        whenever(mouseService.findParentCandidates(
+            any<String>(),
+            any<Long>(),
+            eq("F")))
+            .thenReturn(
+                listOf(parent1, parent2)
+            )
+
+        mockMvc.perform(
+            get("/api/mice/parent-candidates")
+                .param("infix", "")
+                .param("sex", "F")
+                .param("strainId", "1913")
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].animalNumber").value(431001))
+            .andExpect(jsonPath("$[1].animalNumber").value(431002))
+
+        verify(mouseService).findParentCandidates("", 1913L, "F")
+    }
+
+    @Test
+    fun `getParentCandidates should return bad request when strainId is missing`() {
+        mockMvc.perform(
+            get("/api/mice/parent-candidates")
+                .param("infix", "")
+                .param("sex", "F")
+        )
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(mouseService)
+    }
+
+    @Test
+    fun `getParentCandidates should return bad request when strainId is invalid`() {
+        mockMvc.perform(
+            get("/api/mice/parent-candidates")
+                .param("infix", "")
+                .param("sex", "F")
+                .param("strainId", "Should Be a Long >= 1")
+        )
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(mouseService)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["-1913", "0"])
+    fun `getParentCandidates should return bad request when strainId is non-positive`(
+        strainId: String
+    ) {
+        mockMvc.perform(
+            get("/api/mice/parent-candidates")
+                .param("infix", "31")
+                .param("sex", "F")
+                .param("strainId", strainId)
+        )
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(mouseService)
     }
 
     @Test
