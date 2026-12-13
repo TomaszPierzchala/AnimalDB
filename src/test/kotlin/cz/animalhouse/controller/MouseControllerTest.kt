@@ -48,9 +48,6 @@ class MouseControllerTest {
     @MockitoBean
     lateinit var mouseService: MouseService
 
-    // -------------------------------------------------
-    // GET /api/mice
-    // -------------------------------------------------
 
     @Test
     fun shouldFindAllMice() {
@@ -87,10 +84,6 @@ class MouseControllerTest {
         verify(mouseService).findAll(any<Pageable>())
     }
 
-    // -------------------------------------------------
-    // GET /api/mice - pagination and sorting
-    // -------------------------------------------------
-
     @Test
     fun shouldPassPaginationAndSortingToService() {
 
@@ -121,10 +114,6 @@ class MouseControllerTest {
         ).isTrue()
     }
 
-    // -------------------------------------------------
-    // GET /api/mice/{id}
-    // -------------------------------------------------
-
     @Test
     fun shouldFindMouseById() {
 
@@ -153,6 +142,28 @@ class MouseControllerTest {
     }
 
     @Test
+    fun `getMouseById should return 404 when mouse does not exist`() {
+        val id = 19L
+
+        whenever(mouseService.findById(id))
+            .thenThrow(NoSuchElementException("Mouse with id=$id not found"))
+
+        mockMvc.perform(get("/api/mice/{id}", id))
+            .andExpect(status().isNotFound)
+
+        verify(mouseService).findById(id)
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = [0L, -1L, -19L])
+    fun `getMouseById should reject non-positive id`(id: Long) {
+        mockMvc.perform(get("/api/mice/{id}", id))
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(mouseService)
+    }
+
+    @Test
     fun shouldReturnNextAnimalNumber() {
         whenever(mouseService.findNextAnimalNumber())
             .thenReturn(13)
@@ -165,10 +176,6 @@ class MouseControllerTest {
 
         verify(mouseService).findNextAnimalNumber()
     }
-
-    // -------------------------------------------------
-    // POST /api/mice
-    // -------------------------------------------------
 
     @Test
     fun shouldCreateMouse() {
@@ -210,10 +217,6 @@ class MouseControllerTest {
         assertThat(request.birthDate)
             .isEqualTo(LocalDate.of(2026, 1, 10))
     }
-
-    // -------------------------------------------------
-    // PUT /api/mice/{id}
-    // -------------------------------------------------
 
     @Test
     fun shouldUpdateMouse() {
@@ -260,9 +263,18 @@ class MouseControllerTest {
             .isEqualTo(Mouse.Sex.F)
     }
 
-    // -------------------------------------------------
-    // DELETE /api/mice/{id}
-    // -------------------------------------------------
+    @ParameterizedTest
+    @ValueSource(longs = [0L, -1L, -19L])
+    fun `updateMouse should reject non-positive id`(id: Long) {
+        mockMvc.perform(
+            put("/api/mice/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createRequestJson(animalNumber = 2001))
+        )
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(mouseService)
+    }
 
     @Test
     fun shouldDeleteMouse() {
@@ -274,6 +286,15 @@ class MouseControllerTest {
             .andExpect(content().string(""))
 
         verify(mouseService).delete(1L)
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = [0L, -1L, -19L])
+    fun `deleteMouse should reject non-positive id`(id: Long) {
+        mockMvc.perform(delete("/api/mice/{id}", id))
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(mouseService)
     }
 
     @Test
@@ -670,6 +691,21 @@ class MouseControllerTest {
 
         verify(mouseService).findCandidatesForFutureParents(any<String>(), any<Long>())
     }
+
+    @ParameterizedTest
+    @ValueSource(longs = [0L, -1L, -13L])
+    fun `getMatingCandidates should reject non-positive transgenicLineId`(
+        transgenicLineId: Long
+    ) {
+        mockMvc.perform(get("/api/mice/mating-candidates")
+            .param("sex", "M")
+            .param("transgenicLineId", transgenicLineId.toString())
+        )
+        .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(mouseService)
+    }
+
 
     // -------------------------------------------------
     // Helpers

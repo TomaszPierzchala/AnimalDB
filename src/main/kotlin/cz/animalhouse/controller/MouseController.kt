@@ -27,7 +27,7 @@ class MouseController(
 
     @GetMapping("/{id}")
     fun getMouseById(
-        @PathVariable id: Long
+        @PathVariable @Positive id: Long
     ): MouseResponse =
         mouseService.findById(id)
 
@@ -46,7 +46,7 @@ class MouseController(
     @GetMapping("/mating-candidates")
     fun getMatingCandidates(
         @RequestParam sex: String,
-        @RequestParam transgenicLineId: Long
+        @RequestParam @Positive transgenicLineId: Long
     ): List<ParentCandidateResponse> =
         mouseService.findCandidatesForFutureParents(sex, transgenicLineId)
 
@@ -59,14 +59,14 @@ class MouseController(
 
     @PutMapping("/{id}")
     fun updateMouse(
-        @PathVariable id: Long,
+        @PathVariable @Positive id: Long,
         @Valid @RequestBody request: MouseRequest
     ): MouseResponse =
         mouseService.update(id, request)
 
     @DeleteMapping("/{id}")
     fun deleteMouse(
-        @PathVariable id: Long
+        @PathVariable @Positive id: Long
     ): ResponseEntity<Void> {
         mouseService.delete(id)
         return ResponseEntity.noContent().build()
