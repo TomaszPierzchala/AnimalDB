@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {getParentCandidates} from '../api/miceApi';
 
 function MouseAnimalNumberInput({
@@ -7,24 +7,40 @@ function MouseAnimalNumberInput({
                                     sex,
                                     onValueChangeCallback
                                 }) {
+    const latestRequestId = useRef(0);
     const [candidates, setCandidates] = useState([]);
 
     useEffect(() => {
         loadCandidates(String(value ?? ''));
+
+        return () => {
+            latestRequestId.current++;
+        };
     }, [strainId]);
 
     async function loadCandidates(text) {
+        const requestId = ++latestRequestId.current;
+
         if (strainId == null) {
             setCandidates([]);
             return;
         }
-        try {
-            const result =
-                await getParentCandidates(text, strainId, sex);
 
-            setCandidates(result);
+        try {
+            const data = await getParentCandidates(
+                text,
+                strainId,
+                sex
+            );
+
+            if (requestId === latestRequestId.current) {
+                setCandidates(data);
+            }
+
         } catch {
-            setCandidates([]);
+            if (requestId === latestRequestId.current) {
+                setCandidates([]);
+            }
         }
     }
 
