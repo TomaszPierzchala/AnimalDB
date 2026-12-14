@@ -11,9 +11,13 @@ function MouseAnimalNumberInput({
 
     useEffect(() => {
         loadCandidates(String(value ?? ''));
-    }, []);
+    }, [strainId]);
 
     async function loadCandidates(text) {
+        if (strainId == null) {
+            setCandidates([]);
+            return;
+        }
         try {
             const result =
                 await getParentCandidates(text, strainId, sex);

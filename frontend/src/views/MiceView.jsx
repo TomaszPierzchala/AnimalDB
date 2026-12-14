@@ -56,12 +56,11 @@ const EDITABLE_MOUSE_FIELDS = [
 const PAGE_SIZE = 20;
 
 function createEmptyMouse(animalNumber) {
-    const TEMPORARY_STRAIN_ID = 1
     return {
         id: null,
         animalNumber,
         sex: 'M',
-        strainId: TEMPORARY_STRAIN_ID,
+        strainId: null,
         transgenicLineId: null,
         labProcedureId: null,
         motherAnimalNumber: null,
@@ -134,7 +133,6 @@ function MiceView() {
         [strainTransgenicLinesByStrainId]
     );
     // const [strainTransgenicLineId, setStrainTrLineId] = useState(0)
-    // const [transgenicLinesByStrain, setTransgenicLinesByStrain] = useState([]);
 
     const STORAGE_KEY = 'miceSelectedColumns';
     const CLEAR_STORAGE = false
@@ -268,11 +266,6 @@ function MiceView() {
     // =========================
     // DATA LOADING
     // =========================
-/*    async function loadTransgenicLinesByStrain(strain) {
-        const lines = await getTransgenicLinesByStrain(strain);
-        setTransgenicLinesByStrain(lines);
-        return lines;
-    }*/
 
     async function loadMice() {
         try {
@@ -301,14 +294,18 @@ function MiceView() {
 
 
     async function startAddingMouse() {
+        if (strainTransgenicLines.length === 0) {
+            showError('No strain/transgenic lines available.');
+            return;
+        }
+
         try {
             const nextAnimalNumber = await getNextAnimalNumber();
-
             const newMouse = createEmptyMouse(nextAnimalNumber);
+            const line = strainTransgenicLines[0];
 
-            if (strainTransgenicLines.length > 0) {
-                newMouse.transgenicLineId = strainTransgenicLines[0].id;
-            }
+            newMouse.transgenicLineId = line.id;
+            newMouse.strainId = line.strainId;
 
             setEditedMouse(newMouse);
 
@@ -340,16 +337,10 @@ function MiceView() {
     // EDITING
     // =========================
 
-    async function startEditingMouse(mouse) {
-        try {
-            // await loadTransgenicLinesByStrain(mouse.strainId);
-            setEditedMouse({ ...mouse });
+    function startEditingMouse(mouse) {
+        if (editedMouse?.id === mouse.id) return;
 
-        } catch (err) {
-            showError(
-                `Could not start editing mouse.\n${err.message}`
-            );
-        }
+        setEditedMouse({ ...mouse });
     }
 
     function changeEditedMouseField(fieldName, value) {
@@ -359,9 +350,25 @@ function MiceView() {
         }));
     }
 
+    function changeEditedMouseTransgenicLine(transgenicLineId) {
+        const line = strainTransgenicLines.find(
+            line => line.id === transgenicLineId
+        );
+
+        if (!line) {
+            showError(`Transgenic line with ID ${transgenicLineId} not found.`);
+            return;
+        }
+
+        setEditedMouse(current => ({
+            ...current,
+            transgenicLineId: line.id,
+            strainId: line.strainId
+        }));
+    }
+
     function clearEditedMouse() {
         setEditedMouse(null);
-        // setTransgenicLinesByStrain([]);
     }
 
     async function saveEditedMouse() {
@@ -516,7 +523,11 @@ function MiceView() {
             );
         }
         if (column.name === 'strainTransgenicLineId') {
-            const lines = isAddingMouse
+            const hasNoParents =
+                editedMouse.motherAnimalNumber == null &&
+                editedMouse.fatherAnimalNumber == null;
+
+            const lines = hasNoParents
                 ? strainTransgenicLines
                 : (strainTransgenicLinesByStrainId[editedMouse.strainId] ?? []);
 
@@ -526,8 +537,7 @@ function MiceView() {
                     value={editedMouse.transgenicLineId}
                     onClick={event => event.stopPropagation()}
                     onChange={event =>
-                        changeEditedMouseField(
-                            'transgenicLineId',
+                        changeEditedMouseTransgenicLine(
                             Number(event.target.value)
                         )
                     }
