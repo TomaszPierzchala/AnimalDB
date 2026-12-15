@@ -286,4 +286,61 @@ class MatingRepositoryTest {
             .hasMessageContaining(", male strain_id=")
     }
 
+    @Test
+    fun `existsActiveMatingByMouseId should return true for both active parents`() {
+        val female = createMouse(1001, Mouse.Sex.F)
+        val male = createMouse(1002, Mouse.Sex.M)
+
+        matingRepository.saveAndFlush(
+            Mating(female = female, male = male)
+        )
+
+        assertThat(listOf(female, male))
+            .allMatch { matingRepository.existsActiveMatingByMouseId(it.id!!) }
+    }
+
+    @Test
+    fun `existsActiveMatingByMouseId should return false for completed mating`() {
+        val female = createMouse(1001, Mouse.Sex.F)
+        val male = createMouse(1002, Mouse.Sex.M)
+
+        val mating = Mating(female = female, male = male).apply {
+            matingDate = LocalDate.of(2026, 1, 10)
+            endMatingDate = LocalDate.of(2026, 2, 10)
+        }
+
+        matingRepository.saveAndFlush(mating)
+
+        assertThat(listOf(female, male))
+            .allMatch { !matingRepository.existsActiveMatingByMouseId(it.id!!) }
+
+    }
+
+    @Test
+    fun `existsActiveMatingByMouseId should return false for unrelated mouse`() {
+        val female = createMouse(1001, Mouse.Sex.F)
+        val male = createMouse(1002, Mouse.Sex.M)
+        val unrelatedMouse = createMouse(1003, Mouse.Sex.F)
+
+        matingRepository.saveAndFlush(
+            Mating(female = female, male = male)
+        )
+
+        assertThat(
+            matingRepository.existsActiveMatingByMouseId(unrelatedMouse.id!!)
+        ).isFalse()
+    }
+
+    @Test
+    fun `existsActiveMatingByMouseId should return false for nonexistent mouse`() {
+        assertThat(
+            matingRepository.existsActiveMatingByMouseId(Long.MAX_VALUE)
+        ).isFalse()
+    }
+
+    private fun createMouse(animalNumber: Int, sex: Sex): Mouse {
+        return mouseRepository.saveAndFlush(
+            Mouse(animalNumber, sex, strain = strain,
+                strainTransgenicLine = strainTransgenicLine))
+    }
 }
