@@ -1701,9 +1701,10 @@ class MouseServiceTest {
             )
 
         assertThat(result).hasSize(2)
+        assertThat(result.map { it.id })
+            .containsExactly(17L, 19L)
 
-        assertThat(result)
-            .extracting<Int> { it.animalNumber }
+        assertThat(result.map { it.animalNumber })
             .containsExactly(
                 723001,
                 723002
@@ -1833,9 +1834,10 @@ class MouseServiceTest {
             )
 
         assertThat(result).hasSize(2)
+        assertThat(result.map { it.id })
+            .containsExactly(17L, 19L)
 
-        assertThat(result)
-            .extracting<Int> { it.animalNumber }
+        assertThat(result.map { it.animalNumber })
             .containsExactly(
                 13001,
                 13002

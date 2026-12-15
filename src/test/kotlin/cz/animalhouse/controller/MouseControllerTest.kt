@@ -576,6 +576,8 @@ class MouseControllerTest {
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].id").value(1))
+            .andExpect(jsonPath("$[1].id").value(2))
             .andExpect(jsonPath("$[0].animalNumber").value(431001))
             .andExpect(jsonPath("$[1].animalNumber").value(431002))
 
@@ -610,6 +612,8 @@ class MouseControllerTest {
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].id").value(1))
+            .andExpect(jsonPath("$[1].id").value(2))
             .andExpect(jsonPath("$[0].animalNumber").value(431001))
             .andExpect(jsonPath("$[1].animalNumber").value(431002))
 
@@ -686,6 +690,8 @@ class MouseControllerTest {
         )
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$[0].id").value(1))
+            .andExpect(jsonPath("$[1].id").value(2))
             .andExpect(jsonPath("$[0].animalNumber").value(7913))
             .andExpect(jsonPath("$[1].animalNumber").value(7919))
             .andExpect(jsonPath("$[0].strainCode").value("STR1"))

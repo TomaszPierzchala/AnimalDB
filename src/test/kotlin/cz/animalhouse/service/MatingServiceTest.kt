@@ -39,6 +39,8 @@ class MatingServiceTest {
     private val strainTransgenicLine = mock<StrainTransgenicLine>()
 
     private fun mockMice() {
+        whenever(female.id).thenReturn(17L)
+        whenever(male.id).thenReturn(19L)
         whenever(female.sex).thenReturn(Mouse.Sex.F)
         whenever(male.sex).thenReturn(Mouse.Sex.M)
 
@@ -92,6 +94,10 @@ class MatingServiceTest {
         assertEquals(1L, response.id)
         assertEquals(1001, response.femaleAnimalNumber)
         assertEquals(1002, response.maleAnimalNumber)
+
+//        assertEquals(1003L, response.femaleStrainTransgenicLineDetails?.id)
+//        assertThat(result.ma.id).isEqualTo(expectedMouseId)
+
         assertEquals(request.matingDate, response.matingDate)
         assertEquals(request.plugDate, response.plugDate)
         assertEquals(5, response.bornCount)
@@ -581,6 +587,8 @@ class MatingServiceTest {
         assertEquals(10L, response.id)
         assertEquals(1001, response.femaleAnimalNumber)
         assertEquals(1002, response.maleAnimalNumber)
+        assertEquals(17L, response.femaleStrainTransgenicLineDetails?.id)
+        assertEquals(19L, response.maleStrainTransgenicLineDetails?.id)
         assertEquals(mating.matingDate, response.matingDate)
         assertEquals(5, response.bornCount)
         assertEquals(4, response.aliveCount)
