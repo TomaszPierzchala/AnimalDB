@@ -6,12 +6,15 @@ import cz.animalhouse.service.MatingService
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 import org.springframework.beans.factory.annotation.Autowired
@@ -337,7 +340,66 @@ class MatingControllerTest {
 
         verify(matingService).delete(999L)
     }
-    
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `existsActiveMatingByMouseId should return mating status`(
+        expectedResult: Boolean
+    ) {
+        val mouseId = 17L
+
+        whenever(matingService.existsActiveMatingByMouseId(mouseId))
+            .thenReturn(expectedResult)
+
+        mockMvc.perform(
+            get("/api/matings/active/exists")
+                .param("mouseId", mouseId.toString())
+        )
+            .andExpect(status().isOk)
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(content().string(expectedResult.toString()))
+
+        verify(matingService).existsActiveMatingByMouseId(mouseId)
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = [0L, -1L, -100L])
+    fun `existsActiveMatingByMouseId should reject non-positive mouse ID`(
+        mouseId: Long
+    ) {
+        mockMvc.perform(
+            get("/api/matings/active/exists")
+                .param("mouseId", mouseId.toString())
+        )
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(matingService)
+    }
+
+    @Test
+    fun `existsActiveMatingByMouseId should reject missing mouse ID`() {
+        mockMvc.perform(
+            get("/api/matings/active/exists")
+        )
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(matingService)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["abc", "", "1.5"])
+    fun `existsActiveMatingByMouseId should reject invalid mouse ID format`(
+        mouseId: String
+    ) {
+        mockMvc.perform(
+            get("/api/matings/active/exists")
+                .param("mouseId", mouseId)
+        )
+            .andExpect(status().isBadRequest)
+
+        verifyNoInteractions(matingService)
+    }
+
     // -------------------------------------------------
     // Helpers
     // -------------------------------------------------

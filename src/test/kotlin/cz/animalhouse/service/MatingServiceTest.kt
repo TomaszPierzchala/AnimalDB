@@ -8,6 +8,7 @@ import cz.animalhouse.entity.Strain
 import cz.animalhouse.entity.StrainTransgenicLine
 import cz.animalhouse.repository.MatingRepository
 import jakarta.persistence.EntityManager
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -633,6 +634,23 @@ class MatingServiceTest {
         assertEquals(1002, result.content[0].maleAnimalNumber)
 
         verify(matingRepository).findAll(pageable)
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `existsActiveMatingByMouseId should return repository result`(
+        expectedResult: Boolean
+    ) {
+        val mouseId = 17L
+
+        whenever(matingRepository.existsActiveMatingByMouseId(mouseId))
+            .thenReturn(expectedResult)
+
+        val result = matingService.existsActiveMatingByMouseId(mouseId)
+
+        assertThat(result).isEqualTo(expectedResult)
+
+        verify(matingRepository).existsActiveMatingByMouseId(mouseId)
     }
 
     private fun validRequest() = MatingRequest(

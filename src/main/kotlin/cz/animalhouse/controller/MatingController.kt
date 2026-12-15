@@ -4,6 +4,7 @@ import cz.animalhouse.dto.MatingResponse
 import cz.animalhouse.dto.MatingRequest
 import cz.animalhouse.service.MatingService
 import jakarta.validation.Valid
+import jakarta.validation.constraints.Positive
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
@@ -49,4 +50,10 @@ class MatingController(
         matingService.delete(id)
         return ResponseEntity.noContent().build()
     }
+
+    @GetMapping("/active/exists")
+    fun existsActiveMatingByMouseId(
+        @RequestParam @Positive mouseId: Long
+    ): Boolean =
+        matingService.existsActiveMatingByMouseId(mouseId)
 }

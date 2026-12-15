@@ -77,6 +77,9 @@ class MatingService(
         matingRepository.delete(mating)
     }
 
+    fun existsActiveMatingByMouseId(mouseId: Long): Boolean =
+        matingRepository.existsActiveMatingByMouseId(mouseId)
+
     private fun findMouseByAnimalNumber(animalNumber: Int?): Mouse {
             requireNotNull(animalNumber) {
                 "Mouse animal number must not be null"
