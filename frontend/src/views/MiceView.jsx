@@ -494,8 +494,7 @@ function MiceView() {
         if (column.name === 'motherAnimalNumber') {
             return (
                 <MouseAnimalNumberInput
-                    value={editedMouse.motherAnimalNumber}
-                    strainId={editedMouse.strainId}
+                    editedMouse={editedMouse}
                     sex="F"
                     onValueChangeCallback={value =>
                         changeEditedMouseField(
@@ -510,8 +509,7 @@ function MiceView() {
         if (column.name === 'fatherAnimalNumber') {
             return (
                 <MouseAnimalNumberInput
-                    value={editedMouse.fatherAnimalNumber}
-                    strainId={editedMouse.strainId}
+                    editedMouse={editedMouse}
                     sex="M"
                     onValueChangeCallback={value =>
                         changeEditedMouseField(

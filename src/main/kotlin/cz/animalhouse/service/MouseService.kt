@@ -291,6 +291,9 @@ class MouseService(
             birthDateCutoff
         ).map {
             ParentCandidateResponse(
+                id = checkNotNull(it.id) {
+                    "Parent candidate must have an ID"
+                },
                 animalNumber = it.animalNumber
             )
         }
@@ -312,6 +315,9 @@ class MouseService(
             maleMinAgeWeeks = breedingProperties.maleMinAgeWeeks,
         ).map {
             ParentCandidateResponse(
+                id = checkNotNull(it.id) {
+                    "Parent candidate must have an ID"
+                },
                 animalNumber = it.animalNumber,
                 strainCode = it.strainTransgenicLine.strain.code,
                 strainName = it.strainTransgenicLine.strain.name,

@@ -211,6 +211,9 @@ class MatingService(
     )
     private fun toParentStrainTransgenicLineDetails(mouse: Mouse) =
         ParentCandidateResponse(
+            id = checkNotNull(mouse.id) {
+                "Parent candidate must have an ID"
+            },
             animalNumber = mouse.animalNumber,
             strainCode = mouse.strainTransgenicLine.strain.code,
             strainName = mouse.strainTransgenicLine.strain.name,

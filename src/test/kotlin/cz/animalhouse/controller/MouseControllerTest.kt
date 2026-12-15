@@ -551,10 +551,12 @@ class MouseControllerTest {
     @Test
     fun `should return ParentCandidtes`(){
         val parent1 = ParentCandidateResponse(
+            id = 1L,
             animalNumber = 431001
         )
 
         val parent2 = ParentCandidateResponse(
+            id = 2L,
             animalNumber = 431002
         )
 
@@ -583,10 +585,12 @@ class MouseControllerTest {
     @Test
     fun `getParentCandidates should accept empty infix`() {
         val parent1 = ParentCandidateResponse(
+            id = 1L,
             animalNumber = 431001
         )
 
         val parent2 = ParentCandidateResponse(
+            id = 2L,
             animalNumber = 431002
         )
 
@@ -656,12 +660,14 @@ class MouseControllerTest {
     @Test
     fun `should return MatingCandidtes`(){
         val parentCandidateRes1 = ParentCandidateResponse(
+            id = 1L,
             animalNumber = 7913,
             strainCode = "STR1", strainName = "Str - Name 1",
             name = "TRLine-1"
         )
 
         val parentCandidateRes2 = ParentCandidateResponse(
+            id = 2L,
             animalNumber = 7919,
             strainCode = "STR2", strainName = "Str - Name 2",
             name = "TRLine-2"

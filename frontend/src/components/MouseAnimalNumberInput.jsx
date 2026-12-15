@@ -2,16 +2,27 @@ import {useEffect, useRef, useState} from 'react';
 import {getParentCandidates} from '../api/miceApi';
 
 function MouseAnimalNumberInput({
-                                    value,
-                                    strainId,
+                                    editedMouse,
                                     sex,
                                     onValueChangeCallback
                                 }) {
     const latestRequestId = useRef(0);
     const [candidates, setCandidates] = useState([]);
 
+    const {
+        id,
+        animalNumber,
+        strainId,
+        motherAnimalNumber,
+        fatherAnimalNumber
+    } = editedMouse;
+
+    const parentAnimalNumber = sex === 'F'
+        ? motherAnimalNumber
+        : fatherAnimalNumber;
+
     useEffect(() => {
-        loadCandidates(String(value ?? ''));
+        loadCandidates(String(parentAnimalNumber ?? ''));
 
         return () => {
             latestRequestId.current++;
@@ -60,7 +71,7 @@ function MouseAnimalNumberInput({
         <>
             <input
                 type="number"
-                value={value ?? ''}
+                value={parentAnimalNumber ?? ''}
                 list={`parent-${sex}-candidates`}
                 onClick={event => {
                     event.stopPropagation();
@@ -70,12 +81,16 @@ function MouseAnimalNumberInput({
             />
 
             <datalist id={`parent-${sex}-candidates`}>
-                {candidates.map(candidate => (
-                    <option
-                        key={candidate.animalNumber}
-                        value={candidate.animalNumber}
-                    />
-                ))}
+                {candidates.filter(candidate =>
+                        candidate.id !== id &&
+                        candidate.animalNumber !== animalNumber
+                    )
+                    .map(candidate => (
+                        <option
+                            key={candidate.id}
+                            value={candidate.animalNumber}
+                        />
+                    ))}
             </datalist>
         </>
     );
