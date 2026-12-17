@@ -8,12 +8,14 @@ import MouseAnimalNumberInput from "../components/MouseAnimalNumberInput.jsx";
 import useFadingError from "../hooks/fadingError";
 import {useEditKeyDown} from '../hooks/useEditKeyDown'
 
+import {doesExistActiveMatingByMouseId} from '../api/matingApi.js'
 import {createMouse, deleteMouse, getMice, getNextAnimalNumber, updateMouse} from '../api/miceApi';
-import {todayAsInputDate} from '../utils/timeUtils'
-
-import './View.css';
-import {conditionalClearStorage} from '../utils/devUtils';
 import {getTransLinesGroupedByStrainId} from "../api/transgenicLineApi.js";
+
+import {todayAsInputDate} from '../utils/timeUtils'
+import {conditionalClearStorage} from '../utils/devUtils';
+import './View.css';
+
 
 
 const COLUMNS = [
@@ -132,7 +134,7 @@ function MiceView() {
         },
         [strainTransgenicLinesByStrainId]
     );
-    // const [strainTransgenicLineId, setStrainTrLineId] = useState(0)
+    const [activeMatingStatus, setActiveMatingStatus] = useState(null);
 
     const STORAGE_KEY = 'miceSelectedColumns';
     const CLEAR_STORAGE = false
@@ -230,6 +232,42 @@ function MiceView() {
     // =========================
     // EFFECTS
     // =========================
+    const editedMouseId = editedMouse?.id;
+
+    useEffect(() => {
+        let cancelled = false;
+
+        setActiveMatingStatus(null);
+
+        if (editedMouseId == null) return;
+
+        async function loadActiveMatingStatus() {
+            try {
+                const exists =
+                    await doesExistActiveMatingByMouseId(editedMouseId);
+
+                if (!cancelled) {
+                    setActiveMatingStatus({
+                        mouseId: editedMouseId,
+                        exists
+                    });
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    showError(
+                        `Could not check active mating.\n${err.message}`
+                    );
+                }
+            }
+        }
+
+        loadActiveMatingStatus();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [editedMouseId]);
+
     useEffect(() => {
         async function loadStrainTransgenicLines() {
             try{
@@ -525,11 +563,19 @@ function MiceView() {
                 editedMouse.motherAnimalNumber == null &&
                 editedMouse.fatherAnimalNumber == null;
 
-            const lines = hasNoParents
+            const canChangeStrain = hasNoParents &&
+                (
+                    editedMouse.id === null ||
+                    (
+                        activeMatingStatus?.mouseId === editedMouse.id &&
+                        activeMatingStatus.exists === false
+                    )
+                );
+
+            const lines = canChangeStrain
                 ? strainTransgenicLines
                 : (strainTransgenicLinesByStrainId[editedMouse.strainId] ?? []);
-
-            return (
+             return (
                 <select
                     className="mice-select"
                     value={editedMouse.transgenicLineId}

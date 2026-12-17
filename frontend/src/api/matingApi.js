@@ -19,6 +19,16 @@ export function getMatings({
   return apiJson(`${MATING_API_URL}?${params}`);
 }
 
+export async function doesExistActiveMatingByMouseId(mouseId) {
+    const params = new URLSearchParams({
+        mouseId
+    });
+
+    return apiJson(
+        `${MATING_API_URL}/active/exists?${params}`
+    );
+}
+
 export function createMating(mating) {
     return apiJson(MATING_API_URL, {
         method: 'POST',
