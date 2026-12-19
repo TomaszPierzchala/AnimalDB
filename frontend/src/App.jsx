@@ -4,6 +4,7 @@ import TwoColumnView from './views/TwoColumnView';
 
 import GitHubLink from './components/GitHubLink';
 import Sidebar from './components/Sidebar';
+import BuildInfo from './components/BuildInfo';
 import TransgenicLineView from './views/TransgenicLineView';
 import TransgenicLineGenesView from './views/TransgenicLineGenesView';
 import MiceView from './views/MiceView';
@@ -140,6 +141,7 @@ function App() {
 
       <main className="app-content">
         {renderActiveView()}
+        <BuildInfo />
       </main>
       
     </div>

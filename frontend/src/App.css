@@ -84,3 +84,18 @@ main {
   font-family: Arial,sans-serif;
   
 }
+
+.app-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    box-sizing: border-box;
+}
+
+.build-info {
+    margin-top: auto;
+    text-align: right;
+    font-size: 0.75rem;
+    color: #888;
+    padding: 8px 16px;
+}
