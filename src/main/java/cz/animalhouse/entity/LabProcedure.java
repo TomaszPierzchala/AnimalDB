@@ -55,6 +55,11 @@ public class LabProcedure {
 		this.endDate = endDate;
 	}
 
+    public LabProcedure(String code, Person director) {
+        this.code = code;
+        this.director = director;
+    }
+
 	public Long getId() {
 		return id;
 	}
