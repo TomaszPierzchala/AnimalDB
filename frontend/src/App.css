@@ -44,7 +44,20 @@
 
     overflow: hidden;
 }
+.winter-mouse {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
 
+    transform: translateX(-50%);
+
+    width: calc(100% - 16px);
+    height: auto;
+
+    pointer-events: none;
+}
+
+/* ============================ */
 .app-logo {
   margin-bottom: 16px;
 

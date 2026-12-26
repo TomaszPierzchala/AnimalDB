@@ -4,6 +4,7 @@ import TwoColumnView from './views/TwoColumnView';
 
 import GitHubLink from './components/GitHubLink';
 import Sidebar from './components/Sidebar';
+import RightSidebar from './components/RightSidebar';
 import BuildInfo from './components/BuildInfo';
 import TransgenicLineView from './views/TransgenicLineView';
 import TransgenicLineGenesView from './views/TransgenicLineGenesView';
@@ -144,7 +145,7 @@ function App() {
         <BuildInfo />
       </main>
 
-      <aside className="app-right-sidebar" />
+      <RightSidebar />
     </div>
   );
 }
