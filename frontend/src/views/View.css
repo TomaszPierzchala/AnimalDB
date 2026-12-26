@@ -441,6 +441,7 @@ button[type="submit"] {
 }
 
 .column-selector {
+  position: relative;
   justify-self: end;
 }
 
@@ -487,6 +488,7 @@ button[type="submit"] {
 
   border: 1px solid #222;
   border-radius: 4px;
+  box-sizing: border-box;
 
   background: repeating-linear-gradient(
           -45deg,

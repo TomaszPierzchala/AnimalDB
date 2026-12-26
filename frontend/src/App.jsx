@@ -143,7 +143,8 @@ function App() {
         {renderActiveView()}
         <BuildInfo />
       </main>
-      
+
+      <aside className="app-right-sidebar" />
     </div>
   );
 }
