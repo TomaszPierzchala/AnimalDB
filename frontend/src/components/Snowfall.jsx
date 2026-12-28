@@ -1,6 +1,6 @@
 import './Snowfall.css';
 
-const PETALS = 25;
+const PETALS = 17;
 const snowflakes = Array.from({ length: PETALS }, (_, i) => ({
   left: `${12 + (i * 37) % 76}%`,
   fontSize: `${10 + (i * 7) % 13}px`,
