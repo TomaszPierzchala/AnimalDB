@@ -15,7 +15,6 @@ public interface TransgenicLineGeneRepository
 
     @Override
     @EntityGraph(attributePaths = {
-            "transgenicLine",
             "transgenicLine.strain",
             "gene"
     })
