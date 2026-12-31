@@ -19,7 +19,7 @@
    SIDEBAR
    ========================= */
 
-.app-sidebar {
+.app-left-sidebar {
     position: sticky;
     top: 0;
 
@@ -37,6 +37,8 @@
     top: 0;
 
     height: 100vh;
+
+    padding: 16px 23px;
     box-sizing: border-box;
 
     border-left: 1px solid #dddddd;
@@ -66,8 +68,11 @@
   font-weight: bold;
   letter-spacing: 0.5px;
 }
+.app-top-right-header {
+    margin-bottom: 26px;
+}
 
-.sidebar-navigation {
+.navigation-sidebar {
   display: flex;
   flex-direction: column;
   gap: 8px;

@@ -2,8 +2,7 @@ import { useState } from 'react';
 
 import TwoColumnView from './views/TwoColumnView';
 
-import GitHubLink from './components/GitHubLink';
-import Sidebar from './components/Sidebar';
+import LeftSidebar from './components/LeftSidebar';
 import RightSidebar from './components/RightSidebar';
 import BuildInfo from './components/BuildInfo';
 import TransgenicLineView from './views/TransgenicLineView';
@@ -20,7 +19,7 @@ import {
   VIEW_TRANSLINEGENES,
   VIEW_MICE,
   VIEW_MATING,
-  navigationItems
+  leftNavigationItems, rightNavigationItems
 } from './viewNames';
 
 import {
@@ -42,9 +41,9 @@ function App() {
   const [activeView, setActiveView] = useState(() => {
     const savedView = localStorage.getItem('activeView');
 
-    return navigationItems.some(
-        item => item.id === savedView
-    )
+      return [...leftNavigationItems, ...rightNavigationItems].some(
+          item => item.id === savedView
+      )
         ? savedView
         : VIEW_GENE;
   });
@@ -127,25 +126,20 @@ function App() {
 
   return (
     <div className="app-layout">
-      <aside className="app-sidebar">
-        <div className="app-logo">
-          AnimalDB
-        </div>
-
-        <Sidebar
+      <LeftSidebar
           activeView={activeView}
           onViewChange={changeView}
-        />
-		
-		<GitHubLink />
-      </aside>
+      />
 
       <main className="app-content">
         {renderActiveView()}
         <BuildInfo />
       </main>
 
-      <RightSidebar />
+      <RightSidebar
+          activeView={activeView}
+          onViewChange={changeView}
+      />
     </div>
   );
 }

@@ -1,15 +1,16 @@
-import './Sidebar.css';
-import { navigationItems } from '../viewNames';
+import './NavigationSidebar.css';
 
 
-function Sidebar({
+function NavigationSidebar({
+  navigationItems,
   activeView,
-  onViewChange
+  onViewChange,
+  ariaLabel
 }) {
   return (
     <nav
-      className="sidebar-navigation"
-      aria-label="AnimalDB views"
+      className="navigation-sidebar"
+      aria-label={ariaLabel}
     >
       {navigationItems.map((item) => (
         <button
@@ -29,4 +30,4 @@ function Sidebar({
   );
 }
 
-export default Sidebar;
+export default NavigationSidebar;
