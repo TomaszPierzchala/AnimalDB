@@ -4,7 +4,7 @@ import ErrorBanner from '../components/ErrorBanner';
 import useFadingError from "../hooks/fadingError.js";
 import { firstCapital } from '../utils/textUtils';
 import { createFieldWarning, isCurrentInitialPopupStateChosen } from '../warnings/popupWarning'
-import { ZERO, FIRST, SECOND, VAR_MAX_LENGTH} from '../utils/const';
+import { ZERO, FIRST, SECOND, VAR_MAX_LENGTH } from '../utils/const';
 import DoubleParamForm from './DoubleParamForm';
 import TwoColumnTable from './TwoColumnTable';
 

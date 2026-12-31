@@ -10,7 +10,7 @@ export default function RightSidebar(
     }) {
   return (
     <aside className="app-right-sidebar">
-        <div className="app-top-right-header"/>
+        <div className="sidebar-header" aria-hidden="true" />
         <NavigationSidebar
             navigationItems={rightNavigationItems}
             activeView={activeView}

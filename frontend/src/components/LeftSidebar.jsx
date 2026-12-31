@@ -9,7 +9,7 @@ export default function LeftSidebar(
     }) {
   return (
       <aside className="app-left-sidebar">
-          <div className="app-logo">
+          <div className="sidebar-header app-logo">
               AnimalDB
           </div>
 

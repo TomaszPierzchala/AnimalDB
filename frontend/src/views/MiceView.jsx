@@ -2,7 +2,6 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 
 import AddNewRecordRow from './AddNewRecordRow';
 import EditRecordActionsRow from './EditRecordActionsRow.jsx';
-import WorkInProgressBar from "./WorkInProgress";
 import ErrorBanner from '../components/ErrorBanner';
 import MouseAnimalNumberInput from "../components/MouseAnimalNumberInput.jsx";
 import useFadingError from "../hooks/fadingError";
@@ -867,7 +866,6 @@ function MiceView() {
                 </button>
 
             </div>
-            <WorkInProgressBar/>
         </section>
     );
 }

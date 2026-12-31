@@ -2,7 +2,6 @@ import {useEffect, useState} from 'react';
 
 import AddNewRecordRow from './AddNewRecordRow';
 import EditRecordActionsRow from './EditRecordActionsRow';
-import WorkInProgressBar from "./WorkInProgress";
 import ErrorBanner from '../components/ErrorBanner';
 import MatingCandidatesInput from "../components/MatingCandidatesInput";
 import useFadingError from "../hooks/fadingError";
@@ -711,7 +710,6 @@ function MatingView() {
                 </button>
 
             </div>
-            <WorkInProgressBar/>
         </section>
     );
 }

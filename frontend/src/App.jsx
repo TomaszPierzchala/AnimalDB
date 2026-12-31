@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import TwoColumnView from './views/TwoColumnView';
+import WorkInProgressBar from "./views/WorkInProgress";
 
 import LeftSidebar from './components/LeftSidebar';
 import RightSidebar from './components/RightSidebar';
@@ -10,16 +11,20 @@ import TransgenicLineGenesView from './views/TransgenicLineGenesView';
 import MiceView from './views/MiceView';
 import MatingView from "./views/MatingView";
 
-import { FIRST, SECOND } from './utils/const';
+import { FIRST, SECOND, VAR_MAX_LENGTH } from './utils/const';
 
 import {
+  // Left sidebar
   VIEW_GENE,
   VIEW_STRAIN,
   VIEW_TRANSLINE,
   VIEW_TRANSLINEGENES,
   VIEW_MICE,
   VIEW_MATING,
-  leftNavigationItems, rightNavigationItems
+  leftNavigationItems,
+  // Right sidebar
+  VIEW_PERSONS,
+  rightNavigationItems
 } from './viewNames';
 
 import {
@@ -34,6 +39,12 @@ import {
   getStrains,
   updateStrain
 } from './api/strainApi';
+import {
+    createPerson,
+    deletePerson,
+    getPersons,
+    updatePerson
+} from './api/personApi';
 
 import './App.css';
 
@@ -72,6 +83,9 @@ function App() {
 
       case VIEW_MATING:
         return renderMatingView()
+
+      case VIEW_PERSONS:
+          return renderPersonsView()
 
       default:
         return renderGeneView();
@@ -122,6 +136,25 @@ function App() {
 
   function renderMatingView(){
     return <MatingView/>;
+  }
+
+  function renderPersonsView() {
+      return (
+          <>
+              <TwoColumnView
+                  entityName='Person'
+                  firstName='name'
+                  secondName='description'
+                  warningKey={FIRST}
+                  firstMaxLength={VAR_MAX_LENGTH}
+                  createApi={createPerson}
+                  getApi={getPersons}
+                  updateApi={updatePerson}
+                  deleteApi={deletePerson}
+              />
+              <WorkInProgressBar/>
+          </>
+      );
   }
 
   return (
